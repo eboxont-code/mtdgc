@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { SITE_URL } from "@/lib/format";
 
+// Google sign-in stays hidden until the provider is configured in Supabase Auth.
+const GOOGLE_AUTH_ENABLED = import.meta.env["VITE_ENABLE_GOOGLE_AUTH"] === "true";
+
 function safePath(value: unknown): string | undefined {
   return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") ? value : undefined;
 }
@@ -80,10 +83,12 @@ function AuthPage() {
     setMessage(null);
     try {
       if (mode === "signup") {
+        if (password.length < 8) { setError("Use at least 8 characters."); return; }
+        // Confirmation links must land on an allow-listed /auth URL; the page then forwards to the target.
         const { data, error: signUpError } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: `${window.location.origin}${target}` },
+          options: { emailRedirectTo: `${window.location.origin}/auth?redirect=${encodeURIComponent(target)}` },
         });
         if (signUpError) throw signUpError;
         if (data.session) await navigate({ to: target });
@@ -184,9 +189,11 @@ function AuthPage() {
           </Button>
         </form>
 
-        <Button variant="outline" className="mt-3 w-full" onClick={google}>
-          Continue with Google
-        </Button>
+        {GOOGLE_AUTH_ENABLED && (
+          <Button variant="outline" className="mt-3 w-full" onClick={google}>
+            Continue with Google
+          </Button>
+        )}
 
         <div className="mt-6 space-y-2 text-sm">
           {mode !== "signin" && (
