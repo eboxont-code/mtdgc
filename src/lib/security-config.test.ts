@@ -92,7 +92,7 @@ function findCredentialLikeValues(files: Array<{ path: string; content: string }
     ["Password-bearing PostgreSQL URL", /\bpostgres(?:ql)?:\/\/[^/\s:@]+:[^@\s/]+@/gi],
     [
       "Private environment credential assignment",
-      /\b(?:SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY|SUPABASE_DB_PASSWORD|LOVABLE_DB_MIGRATION_URL|ESEWA_SECRET_KEY|KHALTI_SECRET_KEY|STRIPE_SECRET_KEY|PAYPAL_CLIENT_SECRET|PAYMENT_GATEWAY_SECRET|SUPPLIER_API_KEY|SUPPLIER_SECRET|SUPPLIER_TOKEN)\s*[:=]\s*["']?([A-Za-z0-9+/=_-]{20,})/gi,
+      /\b(?:SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY|SUPABASE_DB_PASSWORD|DATABASE_URL|ESEWA_SECRET_KEY|KHALTI_SECRET_KEY|STRIPE_SECRET_KEY|PAYPAL_CLIENT_SECRET|PAYMENT_GATEWAY_SECRET|SUPPLIER_API_KEY|SUPPLIER_SECRET|SUPPLIER_TOKEN)\s*[:=]\s*["']?([A-Za-z0-9+/=_-]{20,})/gi,
     ],
   ];
 
@@ -163,7 +163,7 @@ describe("MT-0165 secret and payment configuration safeguards", () => {
       "VITE_SENTRY_DSN",
       "SITE_URL",
       "VITE_SITE_URL",
-      "LOVABLE_DB_MIGRATION_URL",
+      "DATABASE_URL",
     ]);
     // The public site origin is not a secret; every other example value must stay blank.
     const publicOrigins = new Set(["SITE_URL", "VITE_SITE_URL"]);
@@ -178,7 +178,7 @@ describe("MT-0165 secret and payment configuration safeguards", () => {
 
     assert.match(browserClient, /VITE_SUPABASE_PUBLISHABLE_KEY/);
     assert.match(browserClient, /SUPABASE_PUBLISHABLE_KEY/);
-    assert.doesNotMatch(browserClient, /SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY|LOVABLE_DB_MIGRATION_URL|client\.server/);
+    assert.doesNotMatch(browserClient, /SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY|DATABASE_URL|client\.server/);
 
     assert.match(serverClient, /process\.env\[['"]SUPABASE_SERVICE_ROLE_KEY['"]\]/);
     assert.doesNotMatch(serverClient, /import\.meta\.env|VITE_/);
