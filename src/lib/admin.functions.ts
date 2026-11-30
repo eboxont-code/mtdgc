@@ -100,6 +100,10 @@ const productSchema = z.object({
   seo_description: z.string().trim().min(1).max(170),
   status: productStatus,
   is_published: z.boolean(),
+  // Optional so older clients that omit them leave saved values untouched.
+  redemption_instructions: z.string().trim().max(2000).nullable().optional(),
+  refund_eligibility: z.string().trim().min(1).max(300).optional(),
+  tags: z.array(z.string().trim().min(1).max(40)).max(12).optional(),
 });
 
 export const saveProduct = createServerFn({ method: "POST" })
@@ -107,7 +111,14 @@ export const saveProduct = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => productSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context as Ctx);
-    const { id, ...row } = data;
+    const { id, redemption_instructions, refund_eligibility, tags, ...base } = data;
+    // Only write the optional fields when the editor sent them.
+    const row = {
+      ...base,
+      ...(redemption_instructions !== undefined ? { redemption_instructions } : {}),
+      ...(refund_eligibility !== undefined ? { refund_eligibility } : {}),
+      ...(tags !== undefined ? { tags } : {}),
+    };
     const q = id
       ? context.supabase.from("products").update({ ...row, updated_at: new Date().toISOString() }).eq("id", id).select("id").single()
       : context.supabase.from("products").insert(row).select("id").single();

@@ -75,7 +75,7 @@ export function CatalogPanel({ products, draftsOnly, setDraftsOnly, editing, set
                 <ProductForm
                   key={editing}
                   productId={editing === "new" ? undefined : editing}
-                  onSaved={() => onReload()}
+                  onSaved={(id) => { onReload(); if (editing === "new" && id) setEditing(id); }}
                   onCancel={() => setEditing(null)}
                 />
               ) : (

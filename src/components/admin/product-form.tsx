@@ -1,26 +1,46 @@
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { saveProduct } from "@/lib/admin.functions";
-import { VariantsEditor } from "./variants-editor";
+import { publicDeliveryMethod, publicDeliveryTime } from "@/lib/format";
+import { MAIN_STATUSES, OTHER_STATUSES, STATUS_HELP, isProductStatus, slugify, splitList, statusLabel, type ProductStatus } from "@/lib/product-admin-form";
 import { publicationBlockReason } from "@/lib/publication-check";
 import { findUnsafeCustomerRequirement, UNSAFE_CUSTOMER_REQUIREMENT_MESSAGE } from "@/lib/supplier-safety";
-
-const STATUSES = ["available", "low_stock", "coming_soon", "out_of_stock", "temporarily_unavailable", "archived"] as const;
+import { VariantsEditor } from "./variants-editor";
 
 type Form = {
   name: string; slug: string; brand: string; summary: string; description: string; category_id: string;
   region: string; platform: string; delivery_method: string; delivery_time: string; requirements: string;
-  image_url: string; seo_title: string; seo_description: string; status: (typeof STATUSES)[number]; is_published: boolean;
+  redemption_instructions: string; refund_eligibility: string; tags: string;
+  image_url: string; seo_title: string; seo_description: string; status: ProductStatus; is_published: boolean;
 };
 
 const EMPTY: Form = {
   name: "", slug: "", brand: "", summary: "", description: "", category_id: "", region: "Global", platform: "",
   delivery_method: "Manual digital fulfilment", delivery_time: "Confirmed after order review", requirements: "",
+  redemption_instructions: "", refund_eligibility: "Reviewed before fulfilment", tags: "",
   image_url: "", seo_title: "", seo_description: "", status: "coming_soon", is_published: false,
 };
+
+const SECTIONS = [
+  { id: "basic", title: "Basic info" },
+  { id: "options", title: "Options & prices" },
+  { id: "delivery", title: "Delivery & details" },
+  { id: "content", title: "Content & FAQs" },
+  { id: "status", title: "Status" },
+] as const;
+
+/** Empty search fields fall back to the name and summary so the owner does not have to write them twice. */
+function withDefaults(f: Form): Form {
+  return {
+    ...f,
+    slug: f.slug.trim() || slugify(f.name),
+    seo_title: f.seo_title.trim() || f.name.trim().slice(0, 70),
+    seo_description: f.seo_description.trim() || f.summary.trim().slice(0, 170),
+  };
+}
 
 function validate(f: Form): Partial<Record<keyof Form, string>> {
   const e: Partial<Record<keyof Form, string>> = {};
@@ -32,16 +52,37 @@ function validate(f: Form): Partial<Record<keyof Form, string>> {
   if (!f.region.trim()) e.region = "Add a region.";
   if (!f.delivery_method.trim()) e.delivery_method = "Add a delivery method.";
   if (!f.delivery_time.trim()) e.delivery_time = "Add a delivery time.";
-  const requestedDetails = f.requirements.split(",").map((item) => item.trim()).filter(Boolean);
-  if (findUnsafeCustomerRequirement(requestedDetails)) e.requirements = UNSAFE_CUSTOMER_REQUIREMENT_MESSAGE;
+  const requestedDetails = splitList(f.requirements, 100);
+  if (requestedDetails.length > 8) e.requirements = "Ask for at most 8 details.";
+  else if (requestedDetails.some((item) => item.length > 60)) e.requirements = "Keep each detail under 60 characters.";
+  else if (findUnsafeCustomerRequirement(requestedDetails)) e.requirements = UNSAFE_CUSTOMER_REQUIREMENT_MESSAGE;
+  if (f.redemption_instructions.length > 2000) e.redemption_instructions = "Keep this under 2000 characters.";
+  if (!f.refund_eligibility.trim() || f.refund_eligibility.length > 300) e.refund_eligibility = "Add a refund note of up to 300 characters.";
+  if (splitList(f.tags, 100).length > 12) e.tags = "Use at most 12 search words.";
   if (f.image_url.trim() && !/^https?:\/\//.test(f.image_url.trim())) e.image_url = "Use a full https link or leave empty.";
-  if (!f.seo_title.trim() || f.seo_title.length > 70) e.seo_title = "Add an SEO title of up to 70 characters.";
-  if (!f.seo_description.trim() || f.seo_description.length > 170) e.seo_description = "Add an SEO description of up to 170 characters.";
+  if (!f.seo_title.trim() || f.seo_title.length > 70) e.seo_title = "Keep the search title to 70 characters.";
+  if (!f.seo_description.trim() || f.seo_description.length > 170) e.seo_description = "Keep the search description to 170 characters.";
   return e;
 }
 
-export function ProductForm({ productId, onSaved, onCancel }: { productId?: string | undefined; onSaved: () => void; onCancel: () => void }) {
+const inputClass = "mt-1 min-h-11 w-full rounded-md border border-input bg-card px-3 text-sm";
+
+function Section({ id, step, title, hint, children }: { id: string; step: number; title: string; hint?: string; children: ReactNode }) {
+  return (
+    <fieldset id={`product-${id}`} className="min-w-0 scroll-mt-20 rounded-lg border border-border bg-card/40 p-3 sm:p-4">
+      <legend className="px-1 font-display text-sm font-medium">
+        <span className="mr-2 inline-flex size-6 items-center justify-center rounded-full bg-secondary text-xs">{step}</span>
+        {title}
+      </legend>
+      {hint && <p className="mb-3 text-xs text-muted-foreground">{hint}</p>}
+      <div className="grid min-w-0 gap-3 md:grid-cols-2">{children}</div>
+    </fieldset>
+  );
+}
+
+export function ProductForm({ productId, onSaved, onCancel }: { productId?: string | undefined; onSaved: (id?: string) => void; onCancel: () => void }) {
   const [form, setForm] = useState<Form>(EMPTY);
+  const [slugEdited, setSlugEdited] = useState(Boolean(productId));
   const [categories, setCategories] = useState<{ id: string; name: string; slug: string }[]>([]);
   const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({});
   const [message, setMessage] = useState<string | null>(null);
@@ -49,6 +90,7 @@ export function ProductForm({ productId, onSaved, onCancel }: { productId?: stri
   const [variants, setVariants] = useState<{ status: string; price_minor: number }[] | null>(productId ? null : []);
   const publicationReason = variants === null ? "Checking option prices before publishing." : publicationBlockReason(form, variants);
   const save = useServerFn(saveProduct);
+  const onVariantsChange = useCallback((rows: { status: string; price_minor: number }[]) => setVariants(rows), []);
 
   useEffect(() => {
     supabase.from("categories").select("id, name, slug").order("sort_order").then(({ data }) => setCategories(data ?? []));
@@ -60,36 +102,52 @@ export function ProductForm({ productId, onSaved, onCancel }: { productId?: stri
         category_id: data.category_id ?? "", region: data.region, platform: data.platform ?? "",
         delivery_method: data.delivery_method, delivery_time: data.delivery_time,
         requirements: Array.isArray(data.requirements) ? (data.requirements as string[]).join(", ") : "",
+        redemption_instructions: data.redemption_instructions ?? "", refund_eligibility: data.refund_eligibility ?? "",
+        tags: (data.tags ?? []).join(", "),
         image_url: data.image_url ?? "", seo_title: data.seo_title, seo_description: data.seo_description,
-        status: data.status, is_published: data.is_published,
+        status: isProductStatus(data.status) ? data.status : "coming_soon", is_published: data.is_published,
       });
     });
   }, [productId]);
 
-  const set = (k: keyof Form, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
+  const set = (k: keyof Form, v: string | boolean) =>
+    setForm((f) => {
+      const next = { ...f, [k]: v };
+      // New products get a web address from the name until the owner edits it.
+      if (k === "name" && !slugEdited && typeof v === "string") next.slug = slugify(v);
+      return next;
+    });
 
   const submit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     if (saving) return;
-    const e = validate(form);
+    const filled = withDefaults(form);
+    setForm(filled);
+    const e = validate(filled);
     setErrors(e);
     setMessage(null);
-    if (Object.keys(e).length) return;
+    if (Object.keys(e).length) {
+      setMessage("Some fields need attention. They are marked in red.");
+      return;
+    }
     setSaving(true);
     try {
-      await save({
+      const result = await save({
         data: {
           ...(productId ? { id: productId } : {}),
-          name: form.name.trim(), slug: form.slug.trim(), brand: form.brand.trim(), summary: form.summary.trim(),
-          description: form.description.trim(), category_id: form.category_id || null, region: form.region.trim(),
-          platform: form.platform.trim() || null, delivery_method: form.delivery_method.trim(), delivery_time: form.delivery_time.trim(),
-          requirements: form.requirements.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 8),
-          image_url: form.image_url.trim() || null, seo_title: form.seo_title.trim(), seo_description: form.seo_description.trim(),
-          status: form.status, is_published: form.is_published && !publicationReason,
+          name: filled.name.trim(), slug: filled.slug.trim(), brand: filled.brand.trim(), summary: filled.summary.trim(),
+          description: filled.description.trim(), category_id: filled.category_id || null, region: filled.region.trim(),
+          platform: filled.platform.trim() || null, delivery_method: filled.delivery_method.trim(), delivery_time: filled.delivery_time.trim(),
+          requirements: splitList(filled.requirements, 8),
+          redemption_instructions: filled.redemption_instructions.trim() || null,
+          refund_eligibility: filled.refund_eligibility.trim(),
+          tags: splitList(filled.tags, 12),
+          image_url: filled.image_url.trim() || null, seo_title: filled.seo_title.trim(), seo_description: filled.seo_description.trim(),
+          status: filled.status, is_published: filled.is_published && !publicationReason,
         },
       });
-      setMessage("Product saved.");
-      onSaved();
+      setMessage(productId ? "Product saved." : "Product created. You can now add its options and prices.");
+      onSaved(result?.id);
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Could not save the product.");
     } finally {
@@ -97,60 +155,133 @@ export function ProductForm({ productId, onSaved, onCancel }: { productId?: stri
     }
   };
 
-  const field = (k: keyof Form, label: string, multiline = false) => (
-    <label className="block">
-      <span className="font-display text-xs text-muted-foreground">{label}</span>
-      {multiline ? (
-        <textarea value={form[k] as string} onChange={(e) => set(k, e.target.value)} rows={3} aria-invalid={Boolean(errors[k])} className="mt-1 w-full rounded-md border border-input bg-card p-2 text-sm" />
-      ) : (
-        <input value={form[k] as string} onChange={(e) => set(k, e.target.value)} aria-invalid={Boolean(errors[k])} className="mt-1 min-h-11 w-full rounded-md border border-input bg-card px-2 text-sm" />
-      )}
-      {errors[k] && <span className="mt-1 block text-xs text-destructive">{errors[k]}</span>}
-    </label>
-  );
+  const field = (k: keyof Form, label: string, opts: { multiline?: boolean; hint?: string; placeholder?: string; wide?: boolean; max?: number } = {}) => {
+    const value = form[k] as string;
+    return (
+      <label className={opts.wide ? "block md:col-span-2" : "block"}>
+        <span className="font-display text-xs text-muted-foreground">
+          {label}
+          {opts.max && <span className="float-right">{value.length}/{opts.max}</span>}
+        </span>
+        {opts.multiline ? (
+          <textarea value={value} placeholder={opts.placeholder} onChange={(e) => set(k, e.target.value)} rows={3} aria-invalid={Boolean(errors[k])} className="mt-1 w-full rounded-md border border-input bg-card p-3 text-sm" />
+        ) : (
+          <input value={value} placeholder={opts.placeholder} onChange={(e) => set(k, e.target.value)} aria-invalid={Boolean(errors[k])} className={inputClass} />
+        )}
+        {opts.hint && !errors[k] && <span className="mt-1 block text-xs text-muted-foreground">{opts.hint}</span>}
+        {errors[k] && <span className="mt-1 block text-xs text-destructive">{errors[k]}</span>}
+      </label>
+    );
+  };
+
+  const isGiftCard = categories.some((category) => category.id === form.category_id && category.slug === "gift-cards");
+  const faqName = form.name.trim() || "this product";
 
   return (
-    <form onSubmit={submit} noValidate className="mt-3 grid min-w-0 gap-3 border-t border-border py-4 md:grid-cols-2">
-      {field("name", "Name")}
-      {field("slug", "Slug")}
-      {field("brand", "Brand")}
-      <label className="block">
-        <span className="font-display text-xs text-muted-foreground">Category</span>
-        <select value={form.category_id} onChange={(e) => set("category_id", e.target.value)} className="mt-1 min-h-11 w-full rounded-md border border-input bg-card px-2 text-sm">
-          <option value="">None</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-      </label>
-      {field("summary", "Summary", true)}
-      {field("description", "Description", true)}
-      {field("region", "Region")}
-      {field("platform", "Platform")}
-      {field("delivery_method", "Delivery method")}
-      {field("delivery_time", "Delivery time")}
-      <div className="md:col-span-2">
-        {field("requirements", "Required details, separated by commas")}
-        <p className="mt-1 text-xs text-muted-foreground">{UNSAFE_CUSTOMER_REQUIREMENT_MESSAGE}</p>
+    <form onSubmit={submit} noValidate className="mt-3 min-w-0 border-t border-border py-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-display text-base font-medium">{productId ? `Edit ${form.name || "product"}` : "Add a product"}</h3>
+        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>Close</Button>
       </div>
-      {field("image_url", "Image URL")}
-      {field("seo_title", "SEO title")}
-      {field("seo_description", "SEO description", true)}
-      <label className="block">
-        <span className="font-display text-xs text-muted-foreground">Status</span>
-        <select value={form.status} onChange={(e) => set("status", e.target.value)} className="mt-1 min-h-11 w-full rounded-md border border-input bg-card px-2 text-sm">
-          {STATUSES.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
-        </select>
-      </label>
-      <label className="flex min-h-11 items-center gap-2 text-sm">
-        <input type="checkbox" checked={form.is_published && !publicationReason} disabled={Boolean(publicationReason)} aria-describedby={publicationReason ? "publication-reason" : undefined} onChange={(e) => set("is_published", e.target.checked)} />
-        Published
-      </label>
-      {publicationReason && <p id="publication-reason" role="status" className="text-sm text-muted-foreground md:col-span-2">{publicationReason}</p>}
-      <div className="flex flex-wrap items-center gap-2 md:col-span-2">
-        <Button type="submit" size="sm" disabled={saving}>{saving ? "Saving" : "Save product"}</Button>
+      <nav aria-label="Product form sections" className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
+        {SECTIONS.map((s, i) => (
+          <a key={s.id} href={`#product-${s.id}`} className="shrink-0 rounded-full border border-border px-3 py-2 text-xs text-muted-foreground hover:bg-secondary">
+            {i + 1}. {s.title}
+          </a>
+        ))}
+      </nav>
+
+      <div className="mt-3 grid min-w-0 gap-4">
+        <Section id="basic" step={1} title="Basic info" hint="What the product is and where it appears.">
+          {field("name", "Product name", { placeholder: "PUBG Mobile UC" })}
+          {field("brand", "Brand", { placeholder: "Krafton" })}
+          <label className="block">
+            <span className="font-display text-xs text-muted-foreground">Category</span>
+            <select value={form.category_id} onChange={(e) => set("category_id", e.target.value)} className={inputClass}>
+              <option value="">None</option>
+              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="font-display text-xs text-muted-foreground">Web address</span>
+            <input
+              value={form.slug}
+              placeholder={slugify(form.name) || "product-name"}
+              onChange={(e) => { setSlugEdited(true); set("slug", e.target.value); }}
+              aria-invalid={Boolean(errors.slug)}
+              className={inputClass}
+            />
+            <span className={`mt-1 block text-xs ${errors.slug ? "text-destructive" : "text-muted-foreground"}`}>
+              {errors.slug ?? `mtdgc.com/products/${form.slug || slugify(form.name) || "…"}${productId ? " · changing this changes the product link" : ""}`}
+            </span>
+          </label>
+          {field("region", "Region", { placeholder: "Global, Nepal, India…" })}
+          {field("platform", "Platform (optional)", { placeholder: "Android, iOS, PC…" })}
+          {field("image_url", "Image link (optional)", { placeholder: "https://…", wide: true })}
+        </Section>
+
+        <Section id="options" step={2} title="Options & prices" hint="Each option is one thing a customer can pick, for example 60 UC or 1 month, with its own price.">
+          {productId ? (
+            <VariantsEditor productId={productId} productSlug={form.slug} isGiftCard={isGiftCard} onVariantsChange={onVariantsChange} />
+          ) : (
+            <p className="text-sm text-muted-foreground md:col-span-2">Save the product first (button at the bottom). The options table appears here straight after.</p>
+          )}
+        </Section>
+
+        <Section id="delivery" step={3} title="Delivery & details" hint="How the customer receives it and what they must give you at checkout.">
+          {field("delivery_method", "Delivery method", { placeholder: "Manual digital fulfilment" })}
+          {field("delivery_time", "Delivery time", { placeholder: "Within 30 minutes" })}
+          {field("requirements", "Details to ask the customer", {
+            multiline: true, wide: true, placeholder: "Player ID, Server",
+            hint: `Separate with commas or new lines, up to 8. ${UNSAFE_CUSTOMER_REQUIREMENT_MESSAGE}`,
+          })}
+          {field("redemption_instructions", "How to use it after delivery (optional)", { multiline: true, wide: true, placeholder: "Open the app, go to Wallet, enter the code…" })}
+        </Section>
+
+        <Section id="content" step={4} title="Content & FAQs" hint="Words shown on the product page and in search results.">
+          {field("summary", "Short summary", { multiline: true, max: 300, wide: true })}
+          {field("description", "Full description", { multiline: true, wide: true })}
+          {field("refund_eligibility", "Refund note", { max: 300, wide: true })}
+          {field("tags", "Search words (optional)", { placeholder: "pubg, uc, battle royale", hint: "Help customers find it. Separate with commas.", wide: true })}
+          {field("seo_title", "Search engine title", { max: 70, placeholder: form.name.slice(0, 70), hint: "Leave empty to use the product name." })}
+          {field("seo_description", "Search engine description", { multiline: true, max: 170, placeholder: form.summary.slice(0, 170), hint: "Leave empty to use the summary." })}
+          <div className="rounded-md border border-dashed border-border p-3 text-xs md:col-span-2">
+            <p className="font-display text-muted-foreground">FAQ preview. These answers are written automatically from Region and Delivery above:</p>
+            <p className="mt-2 font-medium">Which region does {faqName} work in?</p>
+            <p className="text-muted-foreground">This product is for the {form.region || "…"} region. Check that your account matches before ordering.</p>
+            <p className="mt-2 font-medium">How is {faqName} delivered?</p>
+            <p className="text-muted-foreground">{publicDeliveryMethod(form.delivery_method)}. Expected time: {publicDeliveryTime(form.delivery_time)}.</p>
+          </div>
+        </Section>
+
+        <Section id="status" step={5} title="Status" hint="Controls whether customers can see and order this product.">
+          <label className="block">
+            <span className="font-display text-xs text-muted-foreground">Availability</span>
+            <select value={form.status} onChange={(e) => set("status", e.target.value)} className={inputClass}>
+              <optgroup label="Main">
+                {MAIN_STATUSES.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
+              </optgroup>
+              <optgroup label="Other">
+                {OTHER_STATUSES.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
+              </optgroup>
+            </select>
+            <span className="mt-1 block text-xs text-muted-foreground">{STATUS_HELP[form.status]}</span>
+          </label>
+          <div>
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <input type="checkbox" className="size-5" checked={form.is_published && !publicationReason} disabled={Boolean(publicationReason)} aria-describedby={publicationReason ? "publication-reason" : undefined} onChange={(e) => set("is_published", e.target.checked)} />
+              Show on the website (published)
+            </label>
+            {publicationReason && <p id="publication-reason" role="status" className="text-xs text-muted-foreground">{publicationReason}</p>}
+          </div>
+        </Section>
+      </div>
+
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-1 md:bottom-0 mt-4 flex flex-wrap items-center gap-2 border-t border-border bg-background/95 px-1 py-3 backdrop-blur">
+        <Button type="submit" size="sm" disabled={saving}>{saving ? "Saving…" : productId ? "Save product" : "Create product"}</Button>
         <Button type="button" size="sm" variant="outline" onClick={onCancel}>Close</Button>
         {message && <span role="status" className="text-sm">{message}</span>}
       </div>
-      {productId && <VariantsEditor productId={productId} isGiftCard={categories.some((category) => category.id === form.category_id && category.slug === "gift-cards")} onVariantsChange={setVariants} />}
     </form>
   );
 }

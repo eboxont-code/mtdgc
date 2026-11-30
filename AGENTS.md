@@ -23,3 +23,4 @@
 - Admin dashboard metrics use the authenticated paginated dashboard read, not the ten-row overview sample; missing owner thresholds disable overdue classification.
 
 - Order creation validates current saved requirements through order-required-details before inserts; shared format checks prevent client-only validation bypass without claiming account existence.
+- The admin product editor is split into numbered sections using browser-safe product-admin-form helpers; saveProduct only writes redemption, refund and tag fields when sent, and option rows save individually through the existing role-protected saveVariant.
