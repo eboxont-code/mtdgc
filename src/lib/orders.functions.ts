@@ -188,7 +188,11 @@ export const placeOrder = createServerFn({ method: "POST" })
     const { error: itemsError } = await supabaseAdmin
       .from("order_items")
       .insert(items.map((i) => ({ ...i, order_id: order.id })));
-    if (itemsError) throw new Error("Could not save order lines");
+    if (itemsError) {
+      // Remove the half-saved order so admins never see a paid-looking order without lines.
+      await supabaseAdmin.from("orders").delete().eq("id", order.id).eq("status", "pending_payment");
+      throw new Error("Could not save order lines");
+    }
     return { status: "created" as const, orderNumber, accessToken, totalMinor: subtotal, lines: checkoutLines };
   });
 
