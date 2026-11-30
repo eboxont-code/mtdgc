@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { WishlistButton } from "@/components/wishlist-button";
 import { getProductBySlug } from "@/lib/catalog.functions";
 import { productListingSeo } from "@/lib/listing-seo";
-import { PRICE_COMING_SOON, pricesHidden } from "@/lib/price-visibility";
+import { isSampleListing, PRICE_COMING_SOON, pricesHidden } from "@/lib/price-visibility";
 import { availabilityLabel, isPurchasableVariant, lowestPurchasableVariant, purchasableVariants, selectProductVariant } from "@/lib/product-availability";
 import { requiredProductFields } from "@/lib/product-fields";
 import { listingRegion } from "@/lib/product-region";
@@ -69,6 +69,8 @@ export const Route = createFileRoute("/products/$slug")({
       { name: "twitter:description", content: description },
         { property: "og:url", content: url },
         { property: "og:type", content: "product" },
+        // Placeholder sample listings stay out of search results until they are real offers.
+        ...(isSampleListing(product) ? [{ name: "robots", content: "noindex" }] : []),
         ...(image ? [
           { property: "og:image", content: image },
           { property: "og:image:alt", content: `${product.name} from MTDGC` },

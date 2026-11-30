@@ -10,3 +10,8 @@ export function pricesHidden(product: { slug: string; status: string; tags?: rea
   if (product.slug.startsWith("sample-")) return true;
   return (product.tags ?? []).some((tag) => tag.toLowerCase() === "sample");
 }
+
+/** Placeholder listings (sample- slug or sample tag); kept out of the sitemap and search indexes. */
+export function isSampleListing(product: { slug: string; tags?: readonly string[] | null | undefined }): boolean {
+  return product.slug.startsWith("sample-") || (product.tags ?? []).some((tag) => tag.toLowerCase() === "sample");
+}
