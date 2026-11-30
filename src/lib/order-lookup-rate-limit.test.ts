@@ -47,3 +47,20 @@ test("all three contact-fallback entry points fail closed", () => {
     assert.doesNotMatch(handler, /\(count \?\? 0\)/);
   }
 });
+
+describe("client IP and order placement limits", () => {
+  test("ignores client-supplied cf-connecting-ip and prefers edge headers", async () => {
+    const { resolveClientIp } = await import("./order-lookup-rate-limit");
+    const headers: Record<string, string> = { "cf-connecting-ip": "1.1.1.1", "x-real-ip": "2.2.2.2", "x-forwarded-for": "3.3.3.3, 4.4.4.4" };
+    assert.equal(resolveClientIp((name) => headers[name]), "2.2.2.2");
+    assert.equal(resolveClientIp((name) => (name === "x-forwarded-for" ? " 3.3.3.3 , 4.4.4.4" : undefined)), "3.3.3.3");
+    assert.equal(resolveClientIp((name) => (name === "cf-connecting-ip" ? "1.1.1.1" : undefined)), "unknown");
+  });
+
+  test("order placement limit fails open on counter errors", async () => {
+    const { isOrderPlacementLimited, ORDER_PLACEMENT_LIMIT } = await import("./order-lookup-rate-limit");
+    assert.equal(isOrderPlacementLimited(ORDER_PLACEMENT_LIMIT - 1, null), false);
+    assert.equal(isOrderPlacementLimited(ORDER_PLACEMENT_LIMIT, null), true);
+    assert.equal(isOrderPlacementLimited(null, new Error("down")), false);
+  });
+});

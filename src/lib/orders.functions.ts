@@ -7,7 +7,7 @@ import { findUnsafeCustomerRequirement, isSafeCustomerRequirements, UNSAFE_CUSTO
 import { generateOrderReference } from "@/lib/order-reference";
 import { assertOrderDetailsConfirmed } from "@/lib/order-confirmation";
 import { assertRequiredOrderDetails } from "@/lib/order-required-details";
-import { evaluateOrderLookupRateLimit } from "@/lib/order-lookup-rate-limit";
+import { evaluateOrderLookupRateLimit, isOrderPlacementLimited, resolveClientIp } from "@/lib/order-lookup-rate-limit";
 import { buildOrderItemFieldsSnapshot, hasReservedOrderItemField } from "@/lib/pre-fulfilment";
 import { customerContactFields, hasCustomerContact } from "@/lib/customer-contact-schema";
 import {
@@ -75,6 +75,20 @@ export const placeOrder = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => orderSchema.parse(data))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    {
+      // Best-effort per-IP throttle against order spam; fails open so checkout never blocks on it.
+      const { getRequestHeader } = await import("@tanstack/react-start/server");
+      const placeHash = await sha256(`place:${resolveClientIp((name) => getRequestHeader(name))}`);
+      const { count, error: countError } = await supabaseAdmin
+        .from("order_lookup_attempts")
+        .select("id", { count: "exact", head: true })
+        .eq("ip_hash", placeHash)
+        .gte("created_at", new Date(Date.now() - 10 * 60 * 1000).toISOString());
+      if (isOrderPlacementLimited(count, countError)) {
+        throw new Error("Too many orders from this connection. Please wait 10 minutes and try again.");
+      }
+      await supabaseAdmin.from("order_lookup_attempts").insert({ ip_hash: placeHash });
+    }
     let resolvedUserId: string | null = null;
     if (data.bearer) {
       const { data: u } = await supabaseAdmin.auth.getUser(data.bearer);
@@ -188,7 +202,7 @@ export const lookupOrder = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { getRequestHeader } = await import("@tanstack/react-start/server");
-    const ip = getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for")?.split(",")[0] ?? "unknown";
+    const ip = resolveClientIp((name) => getRequestHeader(name));
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const ipHash = await sha256(`lookup:${ip.trim()}`);
     const now = Date.now();
@@ -285,7 +299,7 @@ export const getOrderForViewer = createServerFn({ method: "POST" })
     }
     if (!allowed && data.contact) {
       const { getRequestHeader } = await import("@tanstack/react-start/server");
-      const ip = getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for")?.split(",")[0] ?? "unknown";
+      const ip = resolveClientIp((name) => getRequestHeader(name));
       const ipHash = await sha256(`lookup:${ip.trim()}`);
       const { count, error: countError } = await supabaseAdmin
         .from("order_lookup_attempts")
@@ -364,7 +378,7 @@ export const submitPaymentProof = createServerFn({ method: "POST" })
     }
     if (order && !allowed && data.contact) {
       const { getRequestHeader } = await import("@tanstack/react-start/server");
-      const ip = getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for")?.split(",")[0] ?? "unknown";
+      const ip = resolveClientIp((name) => getRequestHeader(name));
       const ipHash = await sha256(`lookup:${ip.trim()}`);
       const { count, error: countError } = await supabaseAdmin
         .from("order_lookup_attempts")
