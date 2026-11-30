@@ -1,0 +1,31 @@
+import { UNSAFE_CUSTOMER_REQUIREMENT_MESSAGE } from "@/lib/supplier-safety";
+
+const SAFE_PREFIXES = [
+  "An item in your cart is no longer available",
+  "This item's price currency is not supported",
+  "Too many orders from this connection",
+  "Reserved order metadata cannot be supplied",
+  UNSAFE_CUSTOMER_REQUIREMENT_MESSAGE,
+];
+
+const GENERIC = "We could not save your order. Please check your connection and try again.";
+
+/**
+ * Map a placeOrder failure to text the customer can act on. Only known,
+ * customer-written server messages pass through (stock, currency, throttle and
+ * "Field: problem" detail checks); anything else gets the generic message so
+ * internal errors are never shown.
+ */
+export function checkoutErrorMessage(raw: string): string {
+  const message = raw.trim();
+  if (!message || message.length > 240) return GENERIC;
+  if (SAFE_PREFIXES.some((prefix) => message.startsWith(prefix))) {
+    return message.startsWith("An item in your cart is no longer available")
+      ? `${message} Remove it from your cart and try again.`
+      : message;
+  }
+  if (/^(unauthori[sz]ed|error|typeerror|http)/i.test(message)) return GENERIC;
+  // Required-detail checks throw "Label: what to fix" with plain words only.
+  if (/^[A-Za-z0-9 ()/'&.-]{2,60}: [^{}[\]<>]{2,180}$/.test(message)) return message;
+  return GENERIC;
+}

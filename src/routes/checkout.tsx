@@ -9,6 +9,7 @@ import { GIFT_CARD_PRICE_DISCLOSURE, isGiftCardCategory } from "@/lib/gift-card-
 
 import { supabase } from "@/integrations/supabase/client";
 import { getPaymentSettings, placeOrder } from "@/lib/orders.functions";
+import { checkoutErrorMessage } from "@/lib/checkout-error";
 import { PaymentProofForm } from "@/components/payment-proof-form";
 import { TopupWarning } from "@/components/topup-warning";
 import { isTopup, validateProductIdentifier } from "@/lib/topup-details";
@@ -214,7 +215,7 @@ function CheckoutPage() {
       if (message.includes(ORDER_DETAILS_CONFIRMATION_REQUIRED_MESSAGE)) {
         setConfirmationOpen(true);
       } else {
-        setPlaceError("We could not save your order. Please check your connection and try again.");
+        setPlaceError(checkoutErrorMessage(message));
       }
     } finally {
       submissionGuard.current.end();
