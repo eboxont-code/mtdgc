@@ -7,7 +7,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
-import { ORDER_STEPS, orderStepIndex, orderStatusLabel, stepTime, formatNpr, SITE_URL } from "@/lib/format";
+import { ORDER_STEPS, orderStepIndex, orderStatusLabel, stepTime, formatMoney, SITE_URL } from "@/lib/format";
 import { GIFT_CARD_PRICE_DISCLOSURE } from "@/lib/gift-card-pricing";
 import { listMyOrders } from "@/lib/orders.functions";
 import { EmptyState } from "@/components/empty-state";
@@ -76,7 +76,7 @@ function OrdersPage() {
                     <div className="min-w-0 flex-1">
                       <p className="font-display font-medium">{order.orderNumber}</p>
                       <p className="text-xs text-muted-foreground">
-                        {new Date(order.createdAt).toLocaleDateString("en-GB")} · {formatNpr(order.totalMinor)}
+                        {new Date(order.createdAt).toLocaleDateString("en-GB")} · {formatMoney(order.totalMinor, order.currency)}
                       </p>
                     </div>
                     <span className="rounded bg-secondary px-2 py-0.5 font-display text-[10px] uppercase tracking-[0.1em]">
@@ -100,9 +100,9 @@ function OrdersPage() {
                           <span>
                             {item.quantity} × {item.name}
                             <span className="block text-xs text-muted-foreground">{item.isGiftCard ? "Face value: " + item.variantName : item.variantName}</span>
-                            {item.isGiftCard && <span className="block text-xs text-muted-foreground">MTDGC selling price: {formatNpr(item.unitPriceMinor)} each</span>}
+                            {item.isGiftCard && <span className="block text-xs text-muted-foreground">MTDGC selling price: {formatMoney(item.unitPriceMinor, order.currency)} each</span>}
                           </span>
-                          <span className="font-display">Line total: {formatNpr(item.totalMinor)}</span>
+                          <span className="font-display">Line total: {formatMoney(item.totalMinor, order.currency)}</span>
                         </li>
                       ))}
                     </ul>

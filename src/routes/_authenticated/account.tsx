@@ -6,7 +6,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { formatNpr, SITE_URL } from "@/lib/format";
+import { formatMoney, SITE_URL } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/account")({
   component: AccountPage,
 });
 
-type OrderRow = { id: string; order_number: string; status: string; total_minor: number; created_at: string };
+type OrderRow = { id: string; order_number: string; status: string; currency?: string | null; total_minor: number; created_at: string };
 type WishRow = { product_id: string; products: { slug: string; name: string } | null };
 type TicketRow = { id: string; issue_type: string; status: string; created_at: string };
 
@@ -55,7 +55,7 @@ function AccountPage() {
 
       const [profile, orderRows, wishRows, ticketRows] = await Promise.all([
         supabase.from("profiles").select("display_name, phone, delivery_email").eq("id", user.id).maybeSingle(),
-        supabase.from("orders").select("id, order_number, status, total_minor, created_at").order("created_at", { ascending: false }),
+        supabase.from("orders").select("id, order_number, status, currency, total_minor, created_at").order("created_at", { ascending: false }),
         supabase.from("wishlist_items").select("product_id, products(slug, name)"),
         supabase.from("support_tickets").select("id, issue_type, status, created_at").order("created_at", { ascending: false }),
       ]);
@@ -159,7 +159,7 @@ function AccountPage() {
                       {new Date(order.created_at).toLocaleDateString()} · {order.status}
                     </p>
                   </div>
-                  <span className="font-display text-sm">{formatNpr(order.total_minor)}</span>
+                  <span className="font-display text-sm">{formatMoney(order.total_minor, order.currency)}</span>
                 </li>
               ))}
             </ul>

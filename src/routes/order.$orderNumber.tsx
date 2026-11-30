@@ -7,7 +7,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { formatNpr, orderStatusLabel, whatsappLink, SITE_URL } from "@/lib/format";
+import { formatMoney, orderStatusLabel, whatsappLink, SITE_URL } from "@/lib/format";
 import { GIFT_CARD_PRICE_DISCLOSURE } from "@/lib/gift-card-pricing";
 import { getOrderForViewer } from "@/lib/orders.functions";
 import { PaymentProofForm } from "@/components/payment-proof-form";
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/order/$orderNumber")({
   component: OrderPage,
 });
 
-type Found = { orderNumber: string; status: string; createdAt: string; totalMinor: number; items: { name: string; variantName: string; isGiftCard: boolean; quantity: number; unitPriceMinor: number; totalMinor: number }[] };
+type Found = { orderNumber: string; status: string; currency?: string | null; createdAt: string; totalMinor: number; items: { name: string; variantName: string; isGiftCard: boolean; quantity: number; unitPriceMinor: number; totalMinor: number }[] };
 
 function OrderPage() {
   const { orderNumber } = Route.useParams();
@@ -91,11 +91,11 @@ function OrderPage() {
                 <li key={i.name + "-" + i.variantName}>
                   <p>{i.quantity} × {i.name}</p>
                   <p className="text-xs text-muted-foreground">{i.isGiftCard ? "Face value: " + i.variantName : i.variantName}</p>
-                  <p className="text-xs">{i.isGiftCard ? "MTDGC selling price: " + formatNpr(i.unitPriceMinor) + " each · " : ""}Line total: {formatNpr(i.totalMinor)}</p>
+                  <p className="text-xs">{i.isGiftCard ? "MTDGC selling price: " + formatMoney(i.unitPriceMinor, order.currency) + " each · " : ""}Line total: {formatMoney(i.totalMinor, order.currency)}</p>
                 </li>
               ))}
             </ul>
-            <p className="mt-3 font-display">Total: {formatNpr(order.totalMinor)}</p>
+            <p className="mt-3 font-display">Total: {formatMoney(order.totalMinor, order.currency)}</p>
             {order.items.some((item) => item.isGiftCard) && <p className="mt-2 text-xs text-muted-foreground">{GIFT_CARD_PRICE_DISCLOSURE}</p>}
             <Button asChild variant="outline" className="mt-4 min-h-11">
               <Link to="/track-order" search={{ order: order.orderNumber }}>Track this order</Link>

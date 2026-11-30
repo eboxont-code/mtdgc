@@ -241,7 +241,7 @@ export const listPaymentsToVerify = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: orders, error } = await supabaseAdmin
       .from("orders")
-      .select("id, order_number, total_minor, updated_at")
+      .select("id, order_number, currency, total_minor, updated_at")
       .eq("status", "payment_submitted")
       .order("updated_at", { ascending: true });
     if (error) throw new Error("Could not load payments to verify");

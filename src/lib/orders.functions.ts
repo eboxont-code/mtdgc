@@ -7,6 +7,9 @@ import { findUnsafeCustomerRequirement, isSafeCustomerRequirements, UNSAFE_CUSTO
 import { generateOrderReference } from "@/lib/order-reference";
 import { assertOrderDetailsConfirmed } from "@/lib/order-confirmation";
 import { assertRequiredOrderDetails } from "@/lib/order-required-details";
+import { AUD_CHECKOUT_CLOSED_MESSAGE, MIXED_CURRENCY_MESSAGE } from "@/lib/checkout-error";
+import { isUnpaidOrderExpired, UNPAID_ORDER_EXPIRY_HOURS } from "@/lib/checkout-region";
+import { canCheckoutInCurrency } from "@/lib/payments";
 import { evaluateOrderLookupRateLimit, isOrderPlacementLimited, resolveClientIp } from "@/lib/order-lookup-rate-limit";
 import { buildOrderItemFieldsSnapshot, hasReservedOrderItemField } from "@/lib/pre-fulfilment";
 import { customerContactFields, hasCustomerContact } from "@/lib/customer-contact-schema";
@@ -116,11 +119,12 @@ export const placeOrder = createServerFn({ method: "POST" })
       } | null | undefined;
       const ok = v && p?.is_published && ["available", "low_stock"].includes(v.status) && ["available", "low_stock"].includes(p.status) && Number.isSafeInteger(v.price_minor) && v.price_minor > 0;
       if (!ok || !v || !p) throw new Error(`An item in your cart is no longer available (${line.sku}).`);
-      if (v.currency !== "NPR" || p.currency !== "NPR") throw new Error("This item's price currency is not supported by checkout.");
+      if (v.currency !== p.currency || (v.currency !== "NPR" && v.currency !== "AUD")) throw new Error("This item's price currency is not supported by checkout.");
       const requirements = p.requirements;
       if (!isSafeCustomerRequirements(requirements)) throw new Error(UNSAFE_CUSTOMER_REQUIREMENT_MESSAGE);
       assertRequiredOrderDetails(requirements, line.fields);
       return {
+        currency: v.currency,
         orderItem: {
           product_id: p.id,
           variant_id: v.id,
@@ -143,6 +147,11 @@ export const placeOrder = createServerFn({ method: "POST" })
         },
       };
     });
+    const orderCurrencies = new Set(resolvedLines.map((line) => line.currency));
+    if (orderCurrencies.size > 1) throw new Error(MIXED_CURRENCY_MESSAGE);
+    const orderCurrency = resolvedLines[0]?.currency ?? "NPR";
+    // AUD orders open only once an AUD payment method (PayID) is configured; NPR is unchanged.
+    if (!canCheckoutInCurrency(orderCurrency)) throw new Error(AUD_CHECKOUT_CLOSED_MESSAGE);
     const items = resolvedLines.map((line) => line.orderItem);
     const checkoutLines = resolvedLines.map((line) => line.checkoutLine);
     const subtotal = items.reduce((s, i) => s + i.line_total_minor, 0);
@@ -169,6 +178,7 @@ export const placeOrder = createServerFn({ method: "POST" })
         .insert({
           order_number: orderNumber,
           status: "pending_payment",
+          currency: orderCurrency,
           access_token_hash: accessTokenHash,
           guest_email: email,
           guest_phone: data.phone || null,
@@ -193,7 +203,7 @@ export const placeOrder = createServerFn({ method: "POST" })
       await supabaseAdmin.from("orders").delete().eq("id", order.id).eq("status", "pending_payment");
       throw new Error("Could not save order lines");
     }
-    return { status: "created" as const, orderNumber, accessToken, totalMinor: subtotal, lines: checkoutLines };
+    return { status: "created" as const, orderNumber, accessToken, totalMinor: subtotal, currency: orderCurrency, lines: checkoutLines };
   });
 
 export const lookupOrder = createServerFn({ method: "POST" })
@@ -231,7 +241,7 @@ export const lookupOrder = createServerFn({ method: "POST" })
     const orderNumber = data.orderNumber.toUpperCase();
     const { data: order } = await supabaseAdmin
       .from("orders")
-      .select("id, user_id, status, created_at, total_minor, verification_hash, guest_email, order_items(product_name, variant_name, quantity, unit_price_minor, line_total_minor, products(categories(slug))), order_status_events(status, created_at)")
+      .select("id, user_id, status, currency, created_at, total_minor, verification_hash, guest_email, order_items(product_name, variant_name, quantity, unit_price_minor, line_total_minor, products(categories(slug))), order_status_events(status, created_at)")
       .eq("order_number", orderNumber)
       .maybeSingle();
     if (!order) return { status: "not_found" as const };
@@ -249,6 +259,7 @@ export const lookupOrder = createServerFn({ method: "POST" })
       order: {
         orderNumber,
         status: order.status,
+        currency: order.currency,
         createdAt: order.created_at,
         totalMinor: order.total_minor,
         items: (order.order_items ?? []).map((i) => summariseOrderItem(i)),
@@ -262,7 +273,7 @@ export const listMyOrders = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("orders")
-      .select("id, order_number, status, total_minor, created_at, order_items(product_name, variant_name, quantity, unit_price_minor, line_total_minor, products(categories(slug))), order_status_events(status, created_at)")
+      .select("id, order_number, status, currency, total_minor, created_at, order_items(product_name, variant_name, quantity, unit_price_minor, line_total_minor, products(categories(slug))), order_status_events(status, created_at)")
       .eq("user_id", context.userId)
       .order("created_at", { ascending: false });
     if (error) throw new Error("We could not load your orders.");
@@ -270,6 +281,7 @@ export const listMyOrders = createServerFn({ method: "GET" })
       id: o.id,
       orderNumber: o.order_number,
       status: o.status as string,
+      currency: o.currency,
       totalMinor: o.total_minor,
       createdAt: o.created_at,
       items: (o.order_items ?? []).map((i) => summariseOrderItem(i)),
@@ -293,7 +305,7 @@ export const getOrderForViewer = createServerFn({ method: "POST" })
     const orderNumber = data.orderNumber.toUpperCase();
     const { data: order } = await supabaseAdmin
       .from("orders")
-      .select("id, user_id, status, created_at, total_minor, verification_hash, access_token_hash, guest_email, order_items(product_name, variant_name, quantity, unit_price_minor, line_total_minor, products(categories(slug)))")
+      .select("id, user_id, status, currency, created_at, total_minor, verification_hash, access_token_hash, guest_email, order_items(product_name, variant_name, quantity, unit_price_minor, line_total_minor, products(categories(slug)))")
       .eq("order_number", orderNumber)
       .maybeSingle();
     let allowed = order ? await hasOrderAccessToken(order, data.accessToken) : false;
@@ -325,6 +337,7 @@ export const getOrderForViewer = createServerFn({ method: "POST" })
       order: {
         orderNumber,
         status: order.status as string,
+        currency: order.currency,
         createdAt: order.created_at,
         totalMinor: order.total_minor,
         items: (order.order_items ?? []).map((i) => summariseOrderItem(i)),
@@ -372,7 +385,7 @@ export const submitPaymentProof = createServerFn({ method: "POST" })
     const orderNumber = data.orderNumber.toUpperCase();
     const { data: order } = await supabaseAdmin
       .from("orders")
-      .select("id, user_id, status, total_minor, verification_hash, access_token_hash, guest_email")
+      .select("id, user_id, status, total_minor, updated_at, verification_hash, access_token_hash, guest_email")
       .eq("order_number", orderNumber)
       .maybeSingle();
     let allowed = order ? await hasOrderAccessToken(order, data.accessToken) : false;
@@ -404,6 +417,9 @@ export const submitPaymentProof = createServerFn({ method: "POST" })
     }
     if (!order || !allowed) return { ok: false as const, error: "We could not open this order." };
     if (order.status !== "pending_payment") return { ok: false as const, error: "This order is not waiting for payment." };
+    if (isUnpaidOrderExpired(order.updated_at)) {
+      return { ok: false as const, error: `This order expired because it was not paid within ${UNPAID_ORDER_EXPIRY_HOURS} hours. Please place a new order.` };
+    }
 
     const { data: latest } = await supabaseAdmin.from("payment_proofs").select("resubmit_requested").eq("order_id", order.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (latest && !latest.resubmit_requested) return { ok: false as const, error: "We already have a payment proof for this order." };

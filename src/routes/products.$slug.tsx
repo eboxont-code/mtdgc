@@ -222,6 +222,7 @@ function ProductPage() {
       priceMinor: variant.price_minor,
       image: product.image_url,
       region: product.region,
+      ...(product.currency === "AUD" ? { currency: "AUD" as const } : {}),
       categorySlug: product.category?.slug,
       fields: requiredProductFields(safeRequirements, fields),
     });

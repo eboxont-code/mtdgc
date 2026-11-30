@@ -5,13 +5,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
 import { addOrderNote, getPaymentProofUrl, updateOrderStatus } from "@/lib/admin.functions";
-import { formatNpr } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { getPreFulfilmentChecklist } from "@/lib/pre-fulfilment";
 
 export const ADMIN_ORDER_STATUSES = ["paid", "verified", "rejected", "processing", "delivered", "cancelled", "refunded"] as const;
 type OrderStatus = typeof ADMIN_ORDER_STATUSES[number];
 type Detail = {
-  id: string; order_number: string; status: string; total_minor: number;
+  id: string; order_number: string; status: string; currency?: string | null; total_minor: number;
   guest_email: string | null; guest_phone: string | null; customer_details: unknown;
   order_items: { id: string; product_name: string; variant_name: string; quantity: number; line_total_minor: number; fields: unknown }[];
   order_status_events: { id: string; status: string; note: string | null; created_at: string }[];
@@ -33,7 +33,7 @@ export function OrderDetailPanel({ orderId, onClose, onUpdated }: { orderId: str
     if (!orderId) return;
     setLoading(true); setError(""); setProofUrl(""); setOrder(null);
     try {
-      const result = await supabase.from("orders").select("id, order_number, status, total_minor, guest_email, guest_phone, customer_details, order_items(id, product_name, variant_name, quantity, line_total_minor, fields), order_status_events(id, status, note, created_at)").eq("id", orderId).maybeSingle();
+      const result = await supabase.from("orders").select("id, order_number, status, currency, total_minor, guest_email, guest_phone, customer_details, order_items(id, product_name, variant_name, quantity, line_total_minor, fields), order_status_events(id, status, note, created_at)").eq("id", orderId).maybeSingle();
       if (result.error) throw result.error;
       setOrder(result.data as Detail | null);
       const proof = await supabase.from("payment_proofs").select("id").eq("order_id", orderId).order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -61,7 +61,7 @@ export function OrderDetailPanel({ orderId, onClose, onUpdated }: { orderId: str
                 <li key={line.id} className="py-3">
                   <p className="font-medium">{line.product_name}</p>
                   <p>{line.quantity} × {line.variant_name}</p>
-                  <p className="tabular-nums">{formatNpr(line.line_total_minor)}</p>
+                  <p className="tabular-nums">{formatMoney(line.line_total_minor, order.currency)}</p>
                   <div className="mt-3 rounded-md border border-border p-3">
                     <h3 className="font-display font-medium">Pre-fulfilment checklist</h3>
                     <dl className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -152,7 +152,7 @@ export function OrderDetailPanel({ orderId, onClose, onUpdated }: { orderId: str
           </ul>
         ) : (
           <p className="mt-2 text-muted-foreground">No item details are recorded.</p>
-        )}<p className="mt-2 font-medium tabular-nums">Total: {formatNpr(order.total_minor)}</p></section>
+        )}<p className="mt-2 font-medium tabular-nums">Total: {formatMoney(order.total_minor, order.currency)}</p></section>
         <section><h2 className="font-display font-medium">Payment screenshot</h2>{proofUrl ? <a href={proofUrl} target="_blank" rel="noopener noreferrer" className="mt-2 block"><img src={proofUrl} alt="Customer payment screenshot" width={480} height={480} className="max-h-96 w-full object-contain" /><span className="inline-flex min-h-11 items-center text-primary">Open screenshot</span></a> : <p className="mt-2 text-muted-foreground">No payment screenshot has been submitted.</p>}</section>
         <section><label htmlFor="admin-order-status" className="font-display font-medium">Order status</label><select id="admin-order-status" value={order.status} disabled={busy} className="mt-2 min-h-11 w-full rounded-md border border-input bg-card px-3 text-base" onChange={async (event) => {
           const status = ADMIN_ORDER_STATUSES.find((s) => s === event.target.value);

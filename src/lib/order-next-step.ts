@@ -4,7 +4,7 @@ export type OrderNextStep = { action: OrderNextAction; message: string };
 
 const NEXT_STEPS: Readonly<Record<string, OrderNextStep>> = {
   pending: { action: "support", message: "Action needed: contact support to confirm the payment step for this order. Do not pay again if you have already paid." },
-  pending_payment: { action: "payment_proof", message: "Action needed: pay using the checkout details or the details our team sends you, then upload your screenshot and transaction reference on your order page. If a replacement proof was requested, upload it there; do not pay again." },
+  pending_payment: { action: "payment_proof", message: "Action needed: pay using the checkout details or the details our team sends you, then upload your screenshot and transaction reference on your order page. If a replacement proof was requested, upload it there; do not pay again. Unpaid orders are cancelled automatically after 24 hours." },
   payment_submitted: { action: "wait", message: "Please wait while our team checks your payment screenshot and reference. Submission is not payment verification. No further action is needed unless our team asks." },
   paid: { action: "wait", message: "Please wait. Payment has been recorded and is moving through verification. Do not pay again." },
   verified: { action: "wait", message: "Payment is verified. Your order is moving to delivery. No further action is needed unless we ask for details." },

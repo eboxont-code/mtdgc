@@ -153,7 +153,7 @@ function AdminPage() {
           .order("name"),
         supabase
           .from("orders")
-          .select("id, order_number, status, total_minor, created_at", { count: "exact" })
+          .select("id, order_number, status, currency, total_minor, created_at", { count: "exact" })
           .order("created_at", { ascending: false })
           .limit(10),
         supabase

@@ -11,7 +11,7 @@ import { OrderNextStep } from "@/components/order-next-step";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
-import { ORDER_NOTICE, ORDER_STEPS, orderStepIndex, orderStatusLabel, stepTime, formatNpr, SITE_URL, whatsappLink } from "@/lib/format";
+import { ORDER_NOTICE, ORDER_STEPS, orderStepIndex, orderStatusLabel, stepTime, formatMoney, SITE_URL, whatsappLink } from "@/lib/format";
 import { GIFT_CARD_PRICE_DISCLOSURE } from "@/lib/gift-card-pricing";
 import { lookupOrder } from "@/lib/orders.functions";
 import { isSupportedOrderReference } from "@/lib/order-reference";
@@ -47,7 +47,7 @@ export const Route = createFileRoute("/track-order")({
 });
 
 
-type Found = { orderNumber: string; status: string; createdAt: string; totalMinor: number; items: { name: string; variantName: string; isGiftCard: boolean; quantity: number; unitPriceMinor: number; totalMinor: number }[]; events: { status: string; at: string }[] };
+type Found = { orderNumber: string; status: string; currency?: string | null; createdAt: string; totalMinor: number; items: { name: string; variantName: string; isGiftCard: boolean; quantity: number; unitPriceMinor: number; totalMinor: number }[]; events: { status: string; at: string }[] };
 
 function TrackOrderPage() {
   const { order: initialOrder } = Route.useSearch();
@@ -182,7 +182,7 @@ function TrackOrderPage() {
           <section role="status" className="mt-8 rounded-lg border border-input bg-card p-4 md:max-w-xl">
             <h2 className="font-display text-lg font-medium">Order {found.orderNumber}</h2>
             <p className="text-xs text-muted-foreground">
-              Placed {new Date(found.createdAt).toLocaleDateString("en-GB")} · {formatNpr(found.totalMinor)} · Status: {orderStatusLabel(found.status)}
+              Placed {new Date(found.createdAt).toLocaleDateString("en-GB")} · {formatMoney(found.totalMinor, found.currency)} · Status: {orderStatusLabel(found.status)}
             </p>
             <OrderNextStep status={found.status} />
             <ul className="mt-2 text-sm">
@@ -190,7 +190,7 @@ function TrackOrderPage() {
                 <li key={i.name + "-" + i.variantName}>
                   <p>{i.quantity} × {i.name}</p>
                   <p className="text-xs text-muted-foreground">{i.isGiftCard ? "Face value: " + i.variantName : i.variantName}</p>
-                  {i.isGiftCard && <p className="text-xs text-muted-foreground">MTDGC selling price: {formatNpr(i.unitPriceMinor)} each · Line total: {formatNpr(i.totalMinor)}</p>}
+                  {i.isGiftCard && <p className="text-xs text-muted-foreground">MTDGC selling price: {formatMoney(i.unitPriceMinor, found.currency)} each · Line total: {formatMoney(i.totalMinor, found.currency)}</p>}
                 </li>
               ))}
             </ul>

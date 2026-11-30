@@ -2,6 +2,14 @@ export function formatNpr(minor: number): string {
   return `Rs ${(minor / 100).toLocaleString("en-NP", { maximumFractionDigits: 0 })}`;
 }
 
+/** Price in the order's own currency. Anything other than AUD is shown as NPR, as before. */
+export function formatMoney(minor: number, currency?: string | null): string {
+  if (currency === "AUD") {
+    return `A$${(minor / 100).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+  return formatNpr(minor);
+}
+
 /**
  * Display-only Australian dollar guide. Checkout, carts and stored prices stay in NPR.
  * 1 AUD ≈ 90 NPR is a reading rate, not a settlement rate. Refresh NPR_PER_AUD_GUIDE when you want the guide updated.

@@ -34,9 +34,11 @@ import {
   ORDER_DETAILS_CONFIRMATION_REQUIRED_MESSAGE,
   requiresOrderDetailsConfirmation,
 } from "@/lib/order-confirmation";
-import { formatNpr, SITE_URL } from "@/lib/format";
+import { formatMoney, SITE_URL } from "@/lib/format";
+import { CHECKOUT_REGIONS, cartCurrency, regionForCurrency, UNPAID_ORDER_EXPIRY_NOTICE } from "@/lib/checkout-region";
+import { MIXED_CURRENCY_MESSAGE } from "@/lib/checkout-error";
 import { CUSTOMER_CREDENTIAL_WARNING } from "@/lib/supplier-safety";
-import { enabledProviders } from "@/lib/payments";
+import { enabledProviders, payIdConfig, providersFor, type PaymentCurrency } from "@/lib/payments";
 import { Check, ChevronDown, Lock, QrCode, ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/checkout")({
@@ -79,7 +81,8 @@ function CheckoutPage() {
   const [sending, setSending] = useState(false);
   const [placeError, setPlaceError] = useState<string | null>(null);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
-  const [placed, setPlaced] = useState<{ orderNumber: string; totalMinor: number; lines: CheckoutLine[] } | null>(null);
+  const [placed, setPlaced] = useState<{ orderNumber: string; totalMinor: number; currency: PaymentCurrency; lines: CheckoutLine[] } | null>(null);
+  const [chosenRegion, setChosenRegion] = useState<PaymentCurrency | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
   const restored = useRef(false);
   const submissionGuard = useRef(createSubmissionGuard());
@@ -150,7 +153,27 @@ function CheckoutPage() {
   const contactReady = Boolean(name.trim() && (phone.trim() || email.trim())) && Object.keys(validateContact()).length === 0;
   const showContactSummary = contactReady && !editContact;
 
+  const cartCur = cartCurrency(lines);
+  const cartPayCurrency: PaymentCurrency = cartCur === "mixed" ? "NPR" : cartCur;
+  const selectedCurrency: PaymentCurrency = chosenRegion ?? cartPayCurrency;
+  const payId = payIdConfig();
+  const regionBlock: string | null = placed ? null
+    : cartCur === "mixed" ? MIXED_CURRENCY_MESSAGE
+    : selectedCurrency !== cartCur
+      ? cartCur === "NPR"
+        ? "Your cart has Nepal items priced in NPR. Australian products (AUD) are coming soon. Switch to Nepal to pay in NPR."
+        : "Your cart has Australian items priced in AUD. Switch to Australia to pay in AUD."
+      : selectedCurrency === "AUD" && !payId.enabled
+        ? "PayID coming soon. Australian (AUD) orders open as soon as PayID is live."
+        : null;
+
   const next = () => {
+    if (regionBlock) {
+      setPlaceError(regionBlock);
+      document.getElementById("co-region")?.focus();
+      return;
+    }
+    setPlaceError(null);
     const e = step === 0 ? { ...validateContact(), ...validateDelivery() } : {};
     setErrors(e);
     if (Object.keys(e).length) return focusFirst(e);
@@ -206,7 +229,7 @@ function CheckoutPage() {
       const tokenKey = `mtdgc-order-${result.orderNumber.toUpperCase()}`;
       try { localStorage.setItem(tokenKey, result.accessToken); } catch { /* storage unavailable */ }
       try { sessionStorage.setItem(tokenKey, result.accessToken); sessionStorage.removeItem(CONTACT_KEY); } catch { /* storage unavailable */ }
-      setPlaced({ orderNumber: result.orderNumber, totalMinor: result.totalMinor, lines: result.lines });
+      setPlaced({ orderNumber: result.orderNumber, totalMinor: result.totalMinor, currency: result.currency === "AUD" ? "AUD" : "NPR", lines: result.lines });
       clear();
       setStep(3);
       window.scrollTo({ top: 0 });
@@ -237,7 +260,10 @@ function CheckoutPage() {
   const detailsToConfirm = confirmationLines.length > 0 ? confirmationLines : lines;
   const itemCount = shownLines.reduce((sum, line) => sum + line.quantity, 0);
   const totalMinor = placed?.totalMinor ?? subtotalMinor;
-  const provider = enabledProviders()[0];
+  const currency: PaymentCurrency = placed?.currency ?? cartPayCurrency;
+  const money = (minor: number) => formatMoney(minor, currency);
+  const provider = enabledProviders(currency)[0];
+  const methodList = currency === "NPR" ? enabledProviders("NPR") : providersFor(currency);
   const stepIndex = Math.min(step, 2);
 
   const Panel = ({ n, title, children, id }: { n: number; title: string; children: React.ReactNode; id: string }) => (
@@ -273,9 +299,9 @@ function CheckoutPage() {
           <span className="min-w-0 flex-1 text-sm">
             <span className="block truncate font-display font-medium">{line.productName}</span>
             <span className="block text-xs text-muted-foreground">{isGiftCardCategory(line.categorySlug) ? "Face value: " + line.variantName : line.variantName} · Qty {line.quantity}</span>
-            <span className="block text-xs text-muted-foreground">{isGiftCardCategory(line.categorySlug) ? "MTDGC selling price" : "Price"}: {formatNpr(line.priceMinor)} each</span>
+            <span className="block text-xs text-muted-foreground">{isGiftCardCategory(line.categorySlug) ? "MTDGC selling price" : "Price"}: {money(line.priceMinor)} each</span>
           </span>
-          <span className="shrink-0 text-right font-mono text-sm font-bold text-price">{formatNpr(line.priceMinor * line.quantity)}<span className="block text-[10px] font-normal text-muted-foreground">Line total</span></span>
+          <span className="shrink-0 text-right font-mono text-sm font-bold text-price">{money(line.priceMinor * line.quantity)}<span className="block text-[10px] font-normal text-muted-foreground">Line total</span></span>
         </li>
       ))}
     </ul>
@@ -286,7 +312,7 @@ function CheckoutPage() {
       <div className="flex justify-between text-muted-foreground"><span>Items</span><span>{itemCount}</span></div>
       <div className="flex items-baseline justify-between pt-1 font-display">
         <span className="font-semibold">Total</span>
-        <strong className="font-mono text-xl text-price">{formatNpr(totalMinor)}</strong>
+        <strong className="font-mono text-xl text-price">{money(totalMinor)}</strong>
       </div>
       {shownLines.some((line) => isGiftCardCategory(line.categorySlug)) && <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{GIFT_CARD_PRICE_DISCLOSURE}</p>}
     </div>
@@ -300,6 +326,10 @@ function CheckoutPage() {
   );
 
   const requestPlaceOrder = () => {
+    if (regionBlock) {
+      setPlaceError(regionBlock);
+      return;
+    }
     const validation = { ...validateContact(), ...validateDelivery() };
     if (Object.keys(validation).length) {
       setErrors(validation);
@@ -365,7 +395,7 @@ function CheckoutPage() {
               <details className="group rounded-2xl border border-border bg-card md:hidden">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4">
                   <span className="font-display text-sm font-medium">Order summary <span className="text-muted-foreground">({itemCount} {itemCount === 1 ? "item" : "items"})</span></span>
-                  <span className="flex items-center gap-2 font-mono text-sm font-bold text-price">{formatNpr(totalMinor)}<ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" /></span>
+                  <span className="flex items-center gap-2 font-mono text-sm font-bold text-price">{money(totalMinor)}<ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" /></span>
                 </summary>
                 <div className="border-t border-border p-4">{summaryLines}{totals}</div>
               </details>
@@ -383,6 +413,31 @@ function CheckoutPage() {
             <div ref={formRef} tabIndex={-1} className="min-w-0 space-y-4 focus:outline-none md:order-1">
               {step === 0 && (
                 <Panel n={1} title="Your details" id="h-details">
+                  <fieldset id="co-region" tabIndex={-1} className="mb-4 focus:outline-none" aria-describedby={regionBlock ? "co-region-note" : undefined}>
+                    <legend className="font-display text-xs text-muted-foreground">Where are you paying from?</legend>
+                    <div role="radiogroup" aria-label="Country and currency" className="mt-1.5 grid grid-cols-2 gap-2">
+                      {CHECKOUT_REGIONS.map((region) => {
+                        const active = selectedCurrency === region.currency;
+                        return (
+                          <button
+                            key={region.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => { setChosenRegion(region.currency); setPlaceError(null); }}
+                            className={`flex min-h-[52px] items-center gap-2 rounded-xl border px-3 py-2 text-left transition-colors ${active ? "border-primary bg-primary/10" : "border-border bg-background/40"}`}
+                          >
+                            <span aria-hidden="true" className="text-lg leading-none">{region.flag}</span>
+                            <span className="min-w-0">
+                              <span className="block font-display text-sm font-semibold">{region.country}</span>
+                              <span className="block font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Pay in {region.currency}</span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {regionBlock && <p id="co-region-note" role="status" className="mt-2 rounded-lg border border-border bg-secondary/60 p-2.5 text-xs">{regionBlock}</p>}
+                  </fieldset>
                   <p className="text-xs text-muted-foreground">Add a mobile number, an email, or both, so we can reach you about this order. No account needed.</p>
                   <div className="mt-3 space-y-3">
                     <label htmlFor="co-name" className="block">
@@ -448,16 +503,27 @@ function CheckoutPage() {
 
               {step === 1 && (
                 <Panel n={2} title="Payment method" id="h-payment">
-                  {provider && (
-                    <div role="radiogroup" aria-label="Payment method">
-                      <div role="radio" aria-checked="true" className="flex gap-3 rounded-xl border border-primary bg-primary/5 p-4">
-                        <QrCode className="mt-0.5 size-5 shrink-0 text-primary" />
-                        <div className="min-w-0 flex-1">
-                          <p className="font-display text-sm font-semibold">{provider.label}</p>
-                          <p className="mt-1 text-xs text-muted-foreground">{provider.description}</p>
+                  <p className="mb-3 text-xs text-muted-foreground">Paying from {regionForCurrency(currency).country} in {currency}.</p>
+                  {methodList.length > 0 && (
+                    <div role="radiogroup" aria-label="Payment method" className="space-y-2">
+                      {methodList.map((method) => method.enabled ? (
+                        <div key={method.id} role="radio" aria-checked={method.id === provider?.id} className="flex gap-3 rounded-xl border border-primary bg-primary/5 p-4">
+                          <QrCode className="mt-0.5 size-5 shrink-0 text-primary" />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-display text-sm font-semibold">{method.label}</p>
+                            <p className="mt-1 text-xs text-muted-foreground">{method.description}</p>
+                          </div>
+                          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="size-3.5" /></span>
                         </div>
-                        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="size-3.5" /></span>
-                      </div>
+                      ) : (
+                        <div key={method.id} role="radio" aria-checked="false" aria-disabled="true" className="flex gap-3 rounded-xl border border-dashed border-border p-4 opacity-60">
+                          <div className="min-w-0 flex-1">
+                            <p className="font-display text-sm font-semibold">{method.label}</p>
+                            <p className="mt-1 text-xs text-muted-foreground">{method.description}</p>
+                          </div>
+                          <span className="shrink-0 self-center rounded-full border border-border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Coming soon</span>
+                        </div>
+                      ))}
                     </div>
                   )}
                   <div className="mt-4 rounded-xl border border-border bg-background/40 p-4 text-sm">
@@ -467,6 +533,7 @@ function CheckoutPage() {
                       <li>{pay?.configured ? "The QR code and bank details appear on the next screen." : "Our team will send payment details shortly after you place the order."}</li>
                       <li>Pay the exact total, then upload your payment screenshot with the transaction reference.</li>
                       <li>We verify the payment and deliver your order.</li>
+                      <li>{UNPAID_ORDER_EXPIRY_NOTICE}</li>
                     </ol>
                   </div>
                 </Panel>
@@ -474,7 +541,7 @@ function CheckoutPage() {
 
               {step === 2 && (
                 <>
-                  <Done n={2} title="Payment method" onEdit={() => setStep(1)}>{provider?.label ?? "QR or bank transfer"}</Done>
+                  <Done n={2} title="Payment method" onEdit={() => setStep(1)}>{provider?.label ?? "QR or bank transfer"} · {currency}</Done>
                   <Panel n={3} title="Review and place order" id="h-summary">
                     {summaryLines}
                     {totals}
@@ -495,10 +562,20 @@ function CheckoutPage() {
                   <h2 id="h-done" className="mt-3 font-display text-lg font-semibold">Thanks, we have your order.</h2>
                   <p className="mt-1 font-display">Order number: <strong className="font-mono text-primary">{placed.orderNumber}</strong></p>
                   <div className="mt-4 rounded-xl border border-border bg-background/40 p-4">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Pay {formatNpr(placed.totalMinor)}</p>
-                    {pay?.configured ? (
+                    <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Pay {money(placed.totalMinor)}</p>
+                    {placed.currency === "AUD" ? (
+                      payId.enabled ? (
+                        <div className="mt-2 space-y-2">
+                          <p>Pay {money(placed.totalMinor)} by PayID from your Australian bank app. Use your order number as the payment description.</p>
+                          <p>PayID: <strong className="break-all font-mono">{payId.payId}</strong></p>
+                          <p>Account name: <strong>{payId.accountName}</strong></p>
+                        </div>
+                      ) : (
+                        <p className="mt-2">PayID coming soon. Our team will contact you with payment details.</p>
+                      )
+                    ) : pay?.configured ? (
                       <div className="mt-2 space-y-2">
-                        <p>Pay {formatNpr(placed.totalMinor)} using the details below, then keep your transaction reference.</p>
+                        <p>Pay {money(placed.totalMinor)} using the details below, then keep your transaction reference.</p>
                         {pay.qrUrl && <img src={pay.qrUrl} alt="Payment QR code" width={220} height={220} className="size-[220px] rounded-lg border border-border bg-white object-contain p-2" />}
                         {pay.bankName && <p>Bank: <strong>{pay.bankName}</strong></p>}
                         {pay.accountName && <p>Account name: <strong>{pay.accountName}</strong></p>}
@@ -509,6 +586,7 @@ function CheckoutPage() {
                       <p className="mt-2">Our team will send payment details shortly. Keep your order number handy.</p>
                     )}
                   </div>
+                  <p className="mt-3 rounded-lg border border-border bg-secondary/60 p-2.5 text-xs">{UNPAID_ORDER_EXPIRY_NOTICE}</p>
                   <PaymentProofForm orderNumber={placed.orderNumber} />
                   <p className="mt-3 text-xs text-muted-foreground">
                     Keep your order number to <Link to="/track-order" className="text-primary underline-offset-2 hover:underline">track the order</Link> or{" "}
@@ -540,7 +618,7 @@ function CheckoutPage() {
             )}
             <div className="min-w-0 flex-1">
               <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Total</p>
-              <p className="font-mono text-[17px] font-bold leading-tight text-price">{formatNpr(totalMinor)}</p>
+              <p className="font-mono text-[17px] font-bold leading-tight text-price">{money(totalMinor)}</p>
             </div>
             <Button className="h-11 shrink-0 px-5" disabled={primaryAction.disabled} onClick={primaryAction.onClick}>{primaryAction.label}</Button>
           </div>
@@ -564,7 +642,7 @@ function CheckoutPage() {
                 <p className="font-display font-semibold">{line.productName}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {isGiftCardCategory(line.categorySlug) ? "Face value / denomination" : "Selected option"}: {line.variantName}
-                  {" · "}Qty {line.quantity} · Line total {formatNpr(line.priceMinor * line.quantity)}
+                  {" · "}Qty {line.quantity} · Line total {money(line.priceMinor * line.quantity)}
                 </p>
                 {line.region?.trim() && <p className="mt-1 text-xs text-muted-foreground">Listed region: {line.region}</p>}
                 {Object.entries(line.fields ?? {}).length > 0 ? (

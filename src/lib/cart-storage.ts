@@ -6,6 +6,8 @@ export type CartLine = {
   priceMinor: number;
   image: string | null;
   region?: string;
+  /** Listing currency; missing means NPR (carts saved before AUD support). */
+  currency?: "NPR" | "AUD";
   categorySlug?: string | undefined;
   quantity: number;
   fields?: Record<string, string>;
@@ -68,6 +70,7 @@ export function parseStoredCart(raw: string | null): CartLine[] {
         : null;
     const region = typeof value["region"] === "string" ? value["region"] : undefined;
     const categorySlug = typeof value["categorySlug"] === "string" ? value["categorySlug"] : undefined;
+    const currency = value["currency"] === "AUD" ? "AUD" as const : undefined;
     const fields = isRecord(value["fields"])
       ? Object.fromEntries(Object.entries(value["fields"]).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
       : undefined;
@@ -80,6 +83,7 @@ export function parseStoredCart(raw: string | null): CartLine[] {
       priceMinor: priceMinor as number,
       image,
       ...(region !== undefined ? { region } : {}),
+      ...(currency ? { currency } : {}),
       ...(categorySlug !== undefined ? { categorySlug } : {}),
       quantity,
       ...(fields && Object.keys(fields).length ? { fields } : {}),

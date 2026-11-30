@@ -1,6 +1,11 @@
 import { UNSAFE_CUSTOMER_REQUIREMENT_MESSAGE } from "@/lib/supplier-safety";
 
+export const MIXED_CURRENCY_MESSAGE = "Nepal (NPR) and Australia (AUD) items must be ordered separately. Remove one region's items from your cart.";
+export const AUD_CHECKOUT_CLOSED_MESSAGE = "Australian (AUD) checkout opens when PayID is available. PayID is coming soon.";
+
 const SAFE_PREFIXES = [
+  MIXED_CURRENCY_MESSAGE,
+  AUD_CHECKOUT_CLOSED_MESSAGE,
   "An item in your cart is no longer available",
   "This item's price currency is not supported",
   "Too many orders from this connection",

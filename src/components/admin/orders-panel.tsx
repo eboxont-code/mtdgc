@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { ADMIN_ORDER_STATUSES } from "@/components/admin/order-detail-panel";
-import { formatNpr } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import type { OrderRow } from "./panel-types";
 type Props = {
  orders: OrderRow[];
@@ -44,7 +44,7 @@ export function OrdersPanel({ orders, orderQuery, setOrderQuery, onSelectOrder, 
                           ))}
                         </select>
                       </label>
-                      <span>{formatNpr(o.total_minor)}</span>
+                      <span>{formatMoney(o.total_minor, o.currency)}</span>
                       <span className="text-xs text-muted-foreground">{new Date(o.created_at).toLocaleDateString()}</span>
                     </li>
                   ))}

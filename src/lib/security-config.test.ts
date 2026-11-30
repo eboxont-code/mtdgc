@@ -165,6 +165,9 @@ describe("MT-0165 secret and payment configuration safeguards", () => {
       "VITE_SITE_URL",
       "DATABASE_URL",
       "VITE_ENABLE_GOOGLE_AUTH",
+      "VITE_PAYID_ENABLED",
+      "VITE_PAYID_ID",
+      "VITE_PAYID_NAME",
     ]);
     // The public site origin is not a secret; every other example value must stay blank.
     const publicOrigins = new Set(["SITE_URL", "VITE_SITE_URL"]);

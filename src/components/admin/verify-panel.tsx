@@ -3,12 +3,13 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { getPaymentProofUrl, listPaymentsToVerify, reviewPayment } from "@/lib/admin.functions";
-import { formatNpr } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { DUPLICATE_REFERENCE_ERROR } from "@/lib/payment-verification";
 
 type Row = {
   id: string;
   order_number: string;
+  currency?: string | null;
   total_minor: number;
   updated_at: string;
   proof: { id: string; transaction_ref: string; created_at: string; duplicateReference: boolean } | null;
@@ -79,7 +80,7 @@ export function VerifyPanel() {
             <li key={row.id} className="min-w-0 rounded-lg border border-glass-border bg-glass-bg p-3">
               <div className="flex flex-wrap justify-between gap-2 font-display text-sm">
                 <strong>{row.order_number}</strong>
-                <span>{formatNpr(row.total_minor)}</span>
+                <span>{formatMoney(row.total_minor, row.currency)}</span>
               </div>
               {row.proof ? (
                 <>

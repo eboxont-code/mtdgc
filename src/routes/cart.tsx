@@ -7,7 +7,8 @@ import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { MAX_QTY, useCart } from "@/lib/cart";
 import { requirementHelp } from "@/lib/product-help";
-import { formatNpr, SITE_URL } from "@/lib/format";
+import { formatMoney, SITE_URL } from "@/lib/format";
+import { cartCurrency, lineCurrency } from "@/lib/checkout-region";
 import { GIFT_CARD_PRICE_DISCLOSURE, isGiftCardCategory } from "@/lib/gift-card-pricing";
 
 export const Route = createFileRoute("/cart")({
@@ -64,8 +65,8 @@ function CartPage() {
                       {line.productName}
                     </Link>
                     <p className="text-xs text-muted-foreground">{isGiftCardCategory(line.categorySlug) ? "Face value: " + line.variantName : line.variantName} · Region: {line.region ?? "See product"}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{isGiftCardCategory(line.categorySlug) ? "MTDGC selling price: " + formatNpr(line.priceMinor) + " each" : "Unit price: " + formatNpr(line.priceMinor)}</p>
-                    <p className="mt-1 font-display text-sm">Line total: {formatNpr(line.priceMinor * line.quantity)}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{isGiftCardCategory(line.categorySlug) ? "MTDGC selling price: " + formatMoney(line.priceMinor, lineCurrency(line)) + " each" : "Unit price: " + formatMoney(line.priceMinor, lineCurrency(line))}</p>
+                    <p className="mt-1 font-display text-sm">Line total: {formatMoney(line.priceMinor * line.quantity, lineCurrency(line))}</p>
                     {line.fields && Object.keys(line.fields).length > 0 && (
                       <details className="mt-3">
                         <summary className="cursor-pointer font-display text-xs font-medium">Edit order details</summary>
@@ -96,7 +97,7 @@ function CartPage() {
               <div className="mb-2 flex items-center justify-between text-sm"><span>Items</span><span>{count}</span></div>
               <div className="flex items-center justify-between font-display">
                 <span>Estimated total</span>
-                <strong className="font-mono text-lg text-price">{formatNpr(subtotalMinor)}</strong>
+                <strong className="font-mono text-lg text-price">{cartCurrency(lines) === "mixed" ? "Mixed NPR and AUD" : formatMoney(subtotalMinor, cartCurrency(lines))}</strong>
               </div>
               {hasGiftCard && <p className="mt-2 text-xs text-muted-foreground">{GIFT_CARD_PRICE_DISCLOSURE}</p>}
               <p className="mt-2 text-xs text-muted-foreground">
