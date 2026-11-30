@@ -24,3 +24,4 @@
 
 - Order creation validates current saved requirements through order-required-details before inserts; shared format checks prevent client-only validation bypass without claiming account existence.
 - The admin product editor is split into numbered sections using browser-safe product-admin-form helpers; saveProduct only writes redemption, refund and tag fields when sent, and option rows save individually through the existing role-protected saveVariant.
+- Catalog bulk status/duplicate and CSV import use audited admin server functions; CSV import rebuilds its plan on the server with catalog-csv.ts (same rules as the product form), only creates or updates (never deletes), and a blank cell keeps the saved value while CLEAR empties optional fields.

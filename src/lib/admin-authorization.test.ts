@@ -153,6 +153,10 @@ const expectedAdminFunctions = [
   "listPaymentsToVerify",
   "getPaymentProofUrl",
   "reviewPayment",
+  "getCatalogExport",
+  "bulkSetProductStatus",
+  "duplicateProducts",
+  "applyCatalogImport",
 ];
 
 describe("MT-0164 server-side administrator authorization contract", () => {

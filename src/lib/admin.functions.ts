@@ -6,6 +6,8 @@ import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { findUnsafeCustomerRequirement, UNSAFE_CUSTOMER_REQUIREMENT_MESSAGE } from "@/lib/supplier-safety";
 import { isAdminRoleConfirmed } from "@/lib/admin-access";
+import { buildImportPlan, CSV_COLUMNS, type CsvColumn, type CurrentCatalog, type CurrentProduct, type ParsedRow } from "@/lib/catalog-csv";
+import { planDuplicate } from "@/lib/product-duplicate";
 import { DUPLICATE_REFERENCE_ERROR, PAYMENT_GATE_ERROR, hasDuplicatePaymentReference, hasVerifiedOrderPayment } from "@/lib/payment-verification";
 
 type Ctx = { supabase: SupabaseClient<Database>; userId: string };
@@ -322,4 +324,152 @@ export const reviewPayment = createServerFn({ method: "POST" })
     }
     await supabaseAdmin.from("order_status_events").insert({ order_id: proof.order_id, status: orderStatus, note: data.note ?? null, created_by: context.userId });
     return { ok: true, status: orderStatus };
+  });
+
+// ---------- Catalog bulk actions and CSV import ----------
+
+const CATALOG_SELECT =
+  "id, slug, name, brand, summary, description, category_id, region, platform, delivery_method, delivery_time, requirements, redemption_instructions, refund_eligibility, tags, image_url, seo_title, seo_description, status, is_published, product_variants(id, sku, name, price_minor, stock_quantity, status, is_default, sort_order)";
+
+async function loadAdminCatalog(supabase: SupabaseClient<Database>): Promise<CurrentCatalog> {
+  const products: CurrentProduct[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await supabase.from("products").select(CATALOG_SELECT).order("slug").range(offset, offset + 499);
+    if (error || !data) throw new Error("Could not load the catalog");
+    products.push(...(data as unknown as (Omit<CurrentProduct, "requirements"> & { requirements: unknown })[]).map((p) => ({
+      ...p, requirements: Array.isArray(p.requirements) ? p.requirements.filter((r): r is string => typeof r === "string") : [],
+    })));
+    if (data.length < 500) break;
+  }
+  const { data: categories, error } = await supabase.from("categories").select("id, slug, name").order("sort_order");
+  if (error) throw new Error("Could not load the categories");
+  return { products, categories: categories ?? [] };
+}
+
+export const getCatalogExport = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context as Ctx);
+    return loadAdminCatalog(context.supabase);
+  });
+
+export const bulkSetProductStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ ids: z.array(z.string().uuid()).min(1).max(500), status: productStatus }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const patch = { status: data.status, updated_at: new Date().toISOString(), ...(data.status === "archived" ? { is_published: false } : {}) };
+    const { data: changed, error } = await context.supabase.from("products").update(patch).in("id", data.ids).select("id");
+    if (error) throw new Error("Could not change the status");
+    return { updated: changed?.length ?? 0, requested: data.ids.length };
+  });
+
+async function allValues(supabase: SupabaseClient<Database>, table: "products" | "product_variants", column: "slug" | "sku"): Promise<Set<string>> {
+  const out = new Set<string>();
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await supabase.from(table).select(column).range(offset, offset + 999);
+    if (error || !data) throw new Error("Could not check existing names");
+    for (const row of data as unknown as Record<string, string>[]) out.add(row[column]!);
+    if (data.length < 1000) return out;
+  }
+}
+
+export const duplicateProducts = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ ids: z.array(z.string().uuid()).min(1).max(50) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const takenSlugs = await allValues(context.supabase, "products", "slug");
+    const takenSkus = await allValues(context.supabase, "product_variants", "sku");
+    const results: { id: string; name: string; ok: boolean; slug?: string; options?: number; message?: string }[] = [];
+    for (const id of data.ids) {
+      const { data: product } = await context.supabase.from("products").select("*").eq("id", id).maybeSingle();
+      if (!product) { results.push({ id, name: id, ok: false, message: "Product not found" }); continue; }
+      const { data: variants, error: variantError } = await context.supabase.from("product_variants").select("*").eq("product_id", id);
+      if (variantError) { results.push({ id, name: product.name, ok: false, message: "Could not read its options" }); continue; }
+      const plan = planDuplicate(product, variants ?? [], takenSlugs, takenSkus);
+      const { data: created, error } = await context.supabase.from("products").insert(plan.productInsert).select("id").single();
+      if (error || !created) { results.push({ id, name: product.name, ok: false, message: "Could not create the copy" }); continue; }
+      if (plan.variantInserts.length) {
+        const { error: insertError } = await context.supabase.from("product_variants").insert(plan.variantInserts.map((v) => ({ ...v, product_id: created.id })));
+        if (insertError) { results.push({ id, name: product.name, ok: false, slug: plan.productInsert.slug, message: "The copy was created as a draft, but its options could not be copied" }); continue; }
+      }
+      results.push({ id, name: product.name, ok: true, slug: plan.productInsert.slug, options: plan.variantInserts.length });
+    }
+    return results;
+  });
+
+const importRowsSchema = z.object({
+  headers: z.array(z.enum(CSV_COLUMNS as [CsvColumn, ...CsvColumn[]])).max(CSV_COLUMNS.length),
+  rows: z.array(z.object({
+    rowNumber: z.number().int().min(1).max(100000),
+    values: z.record(z.string(), z.string().max(5000)),
+  })).min(1).max(600),
+});
+
+export type ImportRowResult = { rowNumber: number; product: string; outcome: "created" | "updated" | "unchanged" | "skipped" | "failed"; message?: string };
+
+export const applyCatalogImport = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => importRowsSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const known = new Set<string>(CSV_COLUMNS);
+    const rows: ParsedRow[] = data.rows.map((r) => ({
+      rowNumber: r.rowNumber,
+      values: Object.fromEntries(Object.entries(r.values).filter(([k]) => known.has(k))) as ParsedRow["values"],
+    }));
+    // Rebuild the plan from current data so validation never relies on the browser.
+    const plan = buildImportPlan({ headers: data.headers, rows }, await loadAdminCatalog(context.supabase));
+    const results: ImportRowResult[] = [];
+    for (const message of plan.fileErrors) {
+      const rowNumber = Number(/^Row (\d+)/.exec(message)?.[1] ?? 0);
+      results.push({ rowNumber, product: "", outcome: "skipped", message });
+    }
+    for (const p of plan.products) {
+      if (p.errors.length) {
+        for (const rowNumber of p.rowNumbers) {
+          const own = p.errors.find((e) => e.rowNumber === rowNumber);
+          results.push({ rowNumber, product: p.key, outcome: "skipped", message: own?.message ?? `Skipped: ${p.errors[0]!.message}` });
+        }
+        continue;
+      }
+      let productId = p.id;
+      try {
+        if (!productId) {
+          const row = productSchema.parse(p.payload);
+          const { id: _ignored, ...insert } = row;
+          const { data: created, error } = await context.supabase.from("products").insert(insert as never).select("id").single();
+          if (error || !created) throw new Error(error?.code === "23505" ? "That web address is already used" : "Could not create the product");
+          productId = created.id as string;
+        } else if (p.changes.length) {
+          const row = productSchema.parse(p.payload);
+          const { id: _ignored, ...update } = row;
+          const { error } = await context.supabase.from("products").update({ ...(update as object), updated_at: new Date().toISOString() } as never).eq("id", productId);
+          if (error) throw new Error(error.code === "23505" ? "That web address is already used" : "Could not update the product");
+        }
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Could not save the product";
+        for (const rowNumber of p.rowNumbers) results.push({ rowNumber, product: p.key, outcome: "failed", message });
+        continue;
+      }
+      const optionRows = new Set(p.options.map((o) => o.rowNumber));
+      const productOutcome = p.action === "create" ? "created" : p.changes.length ? "updated" : "unchanged";
+      for (const rowNumber of p.rowNumbers.filter((n) => !optionRows.has(n))) results.push({ rowNumber, product: p.key, outcome: productOutcome });
+      for (const o of p.options) {
+        if (o.action === "unchanged") { results.push({ rowNumber: o.rowNumber, product: p.key, outcome: productOutcome === "unchanged" ? "unchanged" : productOutcome }); continue; }
+        try {
+          const row = variantSchema.parse({ ...(o.id ? { id: o.id } : {}), product_id: productId, ...o.payload });
+          const { id, ...values } = row;
+          const { error } = id
+            ? await context.supabase.from("product_variants").update(values).eq("id", id)
+            : await context.supabase.from("product_variants").insert({ ...values, currency: "NPR" });
+          if (error) throw new Error(error.code === "23505" ? `Option code ${o.payload.sku} is already used` : "Could not save the option");
+          results.push({ rowNumber: o.rowNumber, product: p.key, outcome: o.action === "create" ? "created" : "updated" });
+        } catch (err) {
+          results.push({ rowNumber: o.rowNumber, product: p.key, outcome: "failed", message: err instanceof Error ? err.message : "Could not save the option" });
+        }
+      }
+    }
+    return results.sort((a, b) => a.rowNumber - b.rowNumber);
   });

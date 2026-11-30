@@ -5,17 +5,12 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { saveProduct } from "@/lib/admin.functions";
 import { publicDeliveryMethod, publicDeliveryTime } from "@/lib/format";
-import { MAIN_STATUSES, OTHER_STATUSES, STATUS_HELP, isProductStatus, slugify, splitList, statusLabel, type ProductStatus } from "@/lib/product-admin-form";
+import { MAIN_STATUSES, OTHER_STATUSES, STATUS_HELP, isProductStatus, slugify, splitList, statusLabel, validateProductFields as validate, withProductDefaults as withDefaults, productPayload, type ProductFields } from "@/lib/product-admin-form";
 import { publicationBlockReason } from "@/lib/publication-check";
-import { findUnsafeCustomerRequirement, UNSAFE_CUSTOMER_REQUIREMENT_MESSAGE } from "@/lib/supplier-safety";
+import { UNSAFE_CUSTOMER_REQUIREMENT_MESSAGE } from "@/lib/supplier-safety";
 import { VariantsEditor } from "./variants-editor";
 
-type Form = {
-  name: string; slug: string; brand: string; summary: string; description: string; category_id: string;
-  region: string; platform: string; delivery_method: string; delivery_time: string; requirements: string;
-  redemption_instructions: string; refund_eligibility: string; tags: string;
-  image_url: string; seo_title: string; seo_description: string; status: ProductStatus; is_published: boolean;
-};
+type Form = ProductFields;
 
 const EMPTY: Form = {
   name: "", slug: "", brand: "", summary: "", description: "", category_id: "", region: "Global", platform: "",
@@ -31,39 +26,6 @@ const SECTIONS = [
   { id: "content", title: "Content & FAQs" },
   { id: "status", title: "Status" },
 ] as const;
-
-/** Empty search fields fall back to the name and summary so the owner does not have to write them twice. */
-function withDefaults(f: Form): Form {
-  return {
-    ...f,
-    slug: f.slug.trim() || slugify(f.name),
-    seo_title: f.seo_title.trim() || f.name.trim().slice(0, 70),
-    seo_description: f.seo_description.trim() || f.summary.trim().slice(0, 170),
-  };
-}
-
-function validate(f: Form): Partial<Record<keyof Form, string>> {
-  const e: Partial<Record<keyof Form, string>> = {};
-  if (f.name.trim().length < 2) e.name = "Add a name of at least 2 characters.";
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(f.slug.trim())) e.slug = "Use lowercase letters, numbers and dashes.";
-  if (!f.brand.trim()) e.brand = "Add the brand.";
-  if (!f.summary.trim() || f.summary.length > 300) e.summary = "Add a summary of up to 300 characters.";
-  if (!f.description.trim()) e.description = "Add a description.";
-  if (!f.region.trim()) e.region = "Add a region.";
-  if (!f.delivery_method.trim()) e.delivery_method = "Add a delivery method.";
-  if (!f.delivery_time.trim()) e.delivery_time = "Add a delivery time.";
-  const requestedDetails = splitList(f.requirements, 100);
-  if (requestedDetails.length > 8) e.requirements = "Ask for at most 8 details.";
-  else if (requestedDetails.some((item) => item.length > 60)) e.requirements = "Keep each detail under 60 characters.";
-  else if (findUnsafeCustomerRequirement(requestedDetails)) e.requirements = UNSAFE_CUSTOMER_REQUIREMENT_MESSAGE;
-  if (f.redemption_instructions.length > 2000) e.redemption_instructions = "Keep this under 2000 characters.";
-  if (!f.refund_eligibility.trim() || f.refund_eligibility.length > 300) e.refund_eligibility = "Add a refund note of up to 300 characters.";
-  if (splitList(f.tags, 100).length > 12) e.tags = "Use at most 12 search words.";
-  if (f.image_url.trim() && !/^https?:\/\//.test(f.image_url.trim())) e.image_url = "Use a full https link or leave empty.";
-  if (!f.seo_title.trim() || f.seo_title.length > 70) e.seo_title = "Keep the search title to 70 characters.";
-  if (!f.seo_description.trim() || f.seo_description.length > 170) e.seo_description = "Keep the search description to 170 characters.";
-  return e;
-}
 
 const inputClass = "mt-1 min-h-11 w-full rounded-md border border-input bg-card px-3 text-sm";
 
@@ -135,15 +97,7 @@ export function ProductForm({ productId, onSaved, onCancel }: { productId?: stri
       const result = await save({
         data: {
           ...(productId ? { id: productId } : {}),
-          name: filled.name.trim(), slug: filled.slug.trim(), brand: filled.brand.trim(), summary: filled.summary.trim(),
-          description: filled.description.trim(), category_id: filled.category_id || null, region: filled.region.trim(),
-          platform: filled.platform.trim() || null, delivery_method: filled.delivery_method.trim(), delivery_time: filled.delivery_time.trim(),
-          requirements: splitList(filled.requirements, 8),
-          redemption_instructions: filled.redemption_instructions.trim() || null,
-          refund_eligibility: filled.refund_eligibility.trim(),
-          tags: splitList(filled.tags, 12),
-          image_url: filled.image_url.trim() || null, seo_title: filled.seo_title.trim(), seo_description: filled.seo_description.trim(),
-          status: filled.status, is_published: filled.is_published && !publicationReason,
+          ...productPayload(filled), is_published: filled.is_published && !publicationReason,
         },
       });
       setMessage(productId ? "Product saved." : "Product created. You can now add its options and prices.");
