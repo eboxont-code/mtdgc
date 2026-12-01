@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { reportOrderFlowError } from "@/lib/error-reporting";
 import { submitPaymentProof } from "@/lib/orders.functions";
 
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -39,7 +40,8 @@ export function PaymentProofForm({ orderNumber, onDone }: { orderNumber: string;
       if (s.session?.access_token) fd.set("bearer", s.session.access_token);
       const res = await submit({ data: fd });
       if (res.ok) { setDone(true); onDone?.(); } else setError(res.error);
-    } catch {
+    } catch (caught) {
+      reportOrderFlowError("payment_proof", caught);
       setError("Something went wrong. Please try again.");
     } finally {
       setBusy(false);

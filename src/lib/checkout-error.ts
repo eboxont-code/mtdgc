@@ -13,7 +13,8 @@ const SAFE_PREFIXES = [
   UNSAFE_CUSTOMER_REQUIREMENT_MESSAGE,
 ];
 
-const GENERIC = "We could not save your order. Please check your connection and try again.";
+export const CHECKOUT_GENERIC_ERROR = "We could not save your order. Please check your connection and try again.";
+const GENERIC = CHECKOUT_GENERIC_ERROR;
 
 /**
  * Map a placeOrder failure to text the customer can act on. Only known,

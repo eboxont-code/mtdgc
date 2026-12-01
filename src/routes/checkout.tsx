@@ -10,6 +10,7 @@ import { GIFT_CARD_PRICE_DISCLOSURE, isGiftCardCategory } from "@/lib/gift-card-
 import { supabase } from "@/integrations/supabase/client";
 import { getPaymentSettings, placeOrder } from "@/lib/orders.functions";
 import { checkoutErrorMessage } from "@/lib/checkout-error";
+import { reportOrderFlowError } from "@/lib/error-reporting";
 import { PaymentProofForm } from "@/components/payment-proof-form";
 import { TopupWarning } from "@/components/topup-warning";
 import { isTopup, validateProductIdentifier } from "@/lib/topup-details";
@@ -262,6 +263,7 @@ function CheckoutPage() {
       setStep(3);
       window.scrollTo({ top: 0 });
     } catch (error) {
+      reportOrderFlowError("place_order", error);
       const message = error instanceof Error ? error.message : String(error);
       if (message.includes(ORDER_DETAILS_CONFIRMATION_REQUIRED_MESSAGE)) {
         setConfirmationOpen(true);

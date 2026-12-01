@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { ORDER_NOTICE, ORDER_STEPS, orderStepIndex, orderStatusLabel, stepTime, formatMoney, SITE_URL, whatsappLink } from "@/lib/format";
 import { GIFT_CARD_PRICE_DISCLOSURE } from "@/lib/gift-card-pricing";
 import { lookupOrder } from "@/lib/orders.functions";
+import { reportOrderFlowError } from "@/lib/error-reporting";
 import { isSupportedOrderReference } from "@/lib/order-reference";
 
 import { breadcrumbLd, pageLd, canonicalLinks } from "@/lib/seo";
@@ -102,7 +103,8 @@ function TrackOrderPage() {
       if (result.status === "found") setFound(result.order);
       else if (result.status === "rate_limited") setError(result.message);
       else setError("We could not find an order with that number and contact. Please confirm both and try again, or contact us through the support page.");
-    } catch {
+    } catch (caught) {
+      reportOrderFlowError("order_lookup", caught);
       setError("We could not check your order right now. Please try again shortly or contact us through the support page.");
     } finally {
       setLoading(false);
