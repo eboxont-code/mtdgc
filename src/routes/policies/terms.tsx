@@ -43,7 +43,7 @@ function TermsPage() {
           <p>
             MTDGC (Matrix Digital Goods & Commerce) sells digital products to customers in Nepal and Australia.
             You place your order on this website and receive an order number. The order is confirmed once the product
-            can be delivered and your payment has been verified. Delivery then follows the time shown on the listing.
+            can be delivered and your payment has been verified. Delivery then follows; we do not publish a fixed delivery time.
           </p>
           <p>
             Prices are shown in Nepalese rupees and can change as supplier pricing changes. The price we confirm with
@@ -51,7 +51,7 @@ function TermsPage() {
           </p>
           <p>
             You are responsible for the accuracy of the account details you give us, including player IDs, zone or
-            server values and delivery email addresses.
+            server values and email addresses.
           </p>
           <p>
             Products supplied by MTDGC remain subject to the terms of the platform that issues them. We cannot override

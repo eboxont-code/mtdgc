@@ -14,7 +14,7 @@ import { getCategoryBySlug, listCatalog } from "@/lib/catalog.functions";
 import { SITE_URL } from "@/lib/format";
 import { categoryListingSeo } from "@/lib/listing-seo";
 import { availabilityCounts } from "@/lib/product-availability";
-import { orderableItemList } from "@/lib/storefront-lists";
+import { honestCategoryDescription, orderableItemList } from "@/lib/storefront-lists";
 import { OrderableListing } from "@/components/orderable-listing";
 
 export const Route = createFileRoute("/categories/$slug")({
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/categories/$slug")({
       return { meta: [{ title: "Category not found | MTDGC" }, { name: "robots", content: "noindex" }] };
     }
     const category = loaderData.category;
-    const { url, title, description } = categoryListingSeo(category);
+    const { url, title, description } = categoryListingSeo(category, orderableItemList(loaderData.products).length);
     const shareSlug = ["game-top-ups", "gift-cards", "subscriptions"].includes(category.slug) ? category.slug : "mtdgc";
     const shareImage = `${SITE_URL}/og/${shareSlug}.png`;
     return {
@@ -97,9 +97,9 @@ export const Route = createFileRoute("/categories/$slug")({
 
 const CATEGORY_INTROS: Record<string, string> = {
   subscriptions:
-    "A prepaid subscription gives you access to a service for a fixed period that you pay for up front. Nothing renews on its own: when the period ends, you simply order again if you want to continue. Some plans are private accounts that only you use, while others are shared plans where you receive one profile or seat on an account we manage. Each listing states which type it is before you order. After we verify your payment, your account details or activation instructions appear on your order page and are also sent to your delivery email. If anything is unclear before you order, our how it works page walks through each step from choosing a plan to receiving your details.",
+    "A prepaid subscription gives you access to a service for a fixed period that you pay for up front. Nothing renews on its own: when the period ends, you simply order again if you want to continue. Some plans are private accounts that only you use, while others are shared plans where you receive one profile or seat on an account we manage. Each listing states which type it is before you order. Before a plan opens for orders, its listing will say how the account details are delivered. If anything is unclear before you order, our how it works page walks through each step from choosing a plan to receiving your details.",
   "gift-cards":
-    "A gift card is a prepaid code that adds balance or membership time to an account on the service it belongs to. You choose the amount and region on the listing, and we deliver the code digitally after your payment is verified. Codes arrive on your order page and by email, so you can keep them or forward them as a gift. Region matters: a code only redeems on accounts registered in the region shown on the listing, so check your account region before ordering. Once a code is revealed it cannot be taken back, which is why we ask you to confirm the region and the delivery email at checkout. Our how it works page explains the full ordering and delivery process step by step.",
+    "A gift card is a prepaid code that adds balance or membership time to an account on the service it belongs to. You choose the amount and region on the listing, and we deliver the code digitally after your payment is verified. After payment is verified, our team gets the code to you using the contact details on your order. Region matters: a code only redeems on accounts registered in the region shown on the listing, so check your account region before ordering. Once a code is revealed it cannot be taken back, which is why we ask you to confirm the region and your contact details at checkout. Our how it works page explains the full ordering and delivery process step by step.",
   "game-top-ups":
     "A game top-up adds in-game currency or a pass directly to your game account. To deliver it we need the details shown on the listing, usually your player ID and sometimes a server or zone ID, both of which you can copy from your profile screen inside the game. We never need your password or login. After you place the order and your payment is verified, the top-up is credited to the account matching the ID you gave us, so it is important to double check that ID before you confirm. Credited top-ups cannot be reversed. Each listing shows the region it supports and what you receive. If you are unsure where to find your ID, the product page and our how it works page show you where to look.",
 };
@@ -118,7 +118,7 @@ function CategoryPage() {
         />
         <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-primary">MTDGC · Matrix Digital Goods & Commerce</p>
         <h1 className="mt-1 font-display text-[26px] font-medium md:text-4xl">{category.name}</h1>
-        <p className="mt-2 max-w-[62ch] text-sm text-muted-foreground">{category.description}</p>
+        <p className="mt-2 max-w-[62ch] text-sm text-muted-foreground">{honestCategoryDescription(category, products)}</p>
         <ResellerNotice className="mt-2" />
         {CATEGORY_INTROS[category.slug] && (
           <p className="mt-3 max-w-[70ch] text-sm text-foreground/80">
@@ -146,7 +146,7 @@ function CategoryPage() {
           <h2 className="font-display text-lg font-medium">Ordering from MTDGC</h2>
           <p className="mt-2 max-w-[70ch] text-sm text-foreground/80">
             Choose a product, place the order, and pay the NPR total. Upload your payment confirmation.
-            Delivery follows verification, within the time shown on the listing.
+            Delivery follows verification. If it is taking longer than expected, contact support with your order number.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button asChild variant="outline" size="sm"><Link to="/how-it-works">How ordering works</Link></Button>

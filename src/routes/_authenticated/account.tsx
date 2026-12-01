@@ -130,7 +130,7 @@ function AccountPage() {
               <input value={phone} onChange={(event) => { setPhone(event.target.value); setSaved(false); }} type="tel" autoComplete="tel" inputMode="tel" className="mt-1 min-h-11 w-full rounded-md border border-input bg-card px-3 font-display text-base focus:border-primary" />
             </label>
             <label className="block md:col-span-2">
-              <span className="font-display text-xs text-muted-foreground">Delivery email for codes and subscriptions</span>
+              <span className="font-display text-xs text-muted-foreground">Contact email for orders</span>
               <input value={deliveryEmail} onChange={(event) => { setDeliveryEmail(event.target.value); setSaved(false); }} type="email" autoComplete="email" inputMode="email" className="mt-1 min-h-11 w-full rounded-md border border-input bg-card px-3 font-display text-base focus:border-primary" />
             </label>
             <div className="md:col-span-2">

@@ -102,7 +102,7 @@ function OrderPage() {
             </Button>
             {order.status === "pending_payment" && (
               <>
-                <p className="mt-3">Thanks, we have your order. Pay using the details shown at checkout, or the details our team sends you, then upload your screenshot here.</p>
+                <p className="mt-3">Thanks, we have your order. Pay using the QR or bank details shown when you placed the order, then upload your screenshot here. If you no longer have those details, contact support with your order number before paying.</p>
                 <PaymentProofForm orderNumber={order.orderNumber} />
               </>
             )}

@@ -15,7 +15,7 @@ import { catalogFacetOptions, compareCatalogProducts, matchesCatalogFacets, sear
 import { SITE_URL } from "@/lib/format";
 import { availabilityCounts, isComingSoon, isPurchasable, isUnavailable } from "@/lib/product-availability";
 import { breadcrumbLd, itemListLd, canonicalLinks } from "@/lib/seo";
-import { orderableItemList, orderableSummary } from "@/lib/storefront-lists";
+import { honestCategoryDescription, orderableItemList, orderableSummary } from "@/lib/storefront-lists";
 
 /** The catalog opens on what can be ordered now. "all" shows every listing, labelled. */
 const DEFAULT_AVAILABILITY = "available";
@@ -37,12 +37,12 @@ export const Route = createFileRoute("/catalog")({
       {
         name: "description",
         content:
-          "Browse the MTDGC catalog of game top-ups, gift cards and subscriptions for Nepal and Australia. Prices in NPR, with an Australian dollar guide.",
+          "Browse the MTDGC catalog: game top-ups and gift cards you can order now for Nepal and Australia, with other listings labelled coming soon. Prices in NPR, with an Australian dollar guide.",
       },
       { property: "og:title", content: "MTDGC catalog" },
-      { property: "og:description", content: "Game top-ups, gift cards and subscriptions for Nepal and Australia, priced in NPR." },
+      { property: "og:description", content: "Game top-ups and gift cards for Nepal and Australia, priced in NPR." },
       { name: "twitter:title", content: "MTDGC catalog"  },
-      { name: "twitter:description", content: "Game top-ups, gift cards and subscriptions for Nepal and Australia, priced in NPR."  },
+      { name: "twitter:description", content: "Game top-ups and gift cards for Nepal and Australia, priced in NPR."  },
       { property: "og:url", content: `${SITE_URL}/catalog` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -329,7 +329,7 @@ function CatalogPage() {
             <p id="catalog-load-status" role="status" aria-live="polite" aria-atomic="true" className="sr-only">Showing {Math.min(shown, visible.length)} of {visible.length} products.</p>
 
             <p className="mt-10 max-w-[62ch] text-xs text-muted-foreground">
-              {activeCategory?.description ? `${activeCategory.description} ` : ""}
+              {activeCategory ? `${honestCategoryDescription(activeCategory, products)} ` : ""}
               {orderableSummary(activeCategory ? products.filter((p) => p.category?.slug === activeCategory.slug) : products)}{" "}
               Each product page shows the region, delivery method and what we need from you. Prices are in Nepalese rupees.
             </p>

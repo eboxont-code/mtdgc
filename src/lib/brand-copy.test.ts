@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { strict as assert } from "node:assert";
 import { describe, test } from "node:test";
 
@@ -65,5 +65,56 @@ describe("reviews stay unpublished until real rows exist", () => {
     assert.equal(data?.aggregateRating.reviewCount, 2);
     assert.equal(data?.aggregateRating.ratingValue, "4.0");
     assert.equal(data?.review.length, 2);
+  });
+});
+
+// Claims the site cannot back today. There is no mailer, live listings carry no numeric delivery time,
+// guest lookup needs only one contact detail, and PayID is not live. Remove an entry only when the
+// matching feature or field really exists.
+const FALSE_CLAIMS: Array<[RegExp, string]> = [
+  [/confirmation email we send/i, "no confirmation email is sent"],
+  [/delivery email(?! address")/i, "no delivery email is sent (the stored field label is data, not copy)"],
+  [/sent (?:to your|by) e-?mail|by e-?mail and on|and by e-?mail|arrive on your order page and by email/i, "no email is sent"],
+  [/time on this listing|time shown on (?:this|the) listing|listing states the delivery time|delivery time (?:on|to expect)|time printed on/i, "listings have no delivery time"],
+  [/will send (?:them|payment details) shortly/i, "no automatic payment details"],
+  [/Both details are required/i, "lookup needs one contact detail"],
+  [/every product MTDGC currently sells/i, "the catalog is not every product sold"],
+  [/as they happen|Follow every order/i, "tracking shows status only"],
+  [/"Nepali"/, "there is no Nepali interface"],
+];
+
+function customerSources(dir = new URL("../", import.meta.url)): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const url = new URL(`${entry.name}${entry.isDirectory() ? "/" : ""}`, dir);
+    if (entry.isDirectory()) {
+      if (/^(admin|integrations)$/.test(entry.name) || entry.name === "_authenticated") {
+        // Admin tools are staff-facing; the signed-in account page is still checked below.
+        if (entry.name === "_authenticated") out.push(...customerSources(url).filter((file) => !/\/admin/.test(file)));
+        continue;
+      }
+      out.push(...customerSources(url));
+    } else if (/\.(tsx?|ts)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) && !/catalog-csv|product-admin-form/.test(entry.name)) {
+      out.push(url.pathname);
+    }
+  }
+  return out;
+}
+
+describe("customer copy matches what the site does", () => {
+  test("no false email, timing, lookup, payment or language claims in customer-facing source", () => {
+    const files = customerSources();
+    assert.ok(files.length > 40);
+    for (const file of files) {
+      const source = readFileSync(file, "utf8");
+      for (const [pattern, reason] of FALSE_CLAIMS) {
+        assert.equal(pattern.test(source), false, `${file}: ${pattern} (${reason})`);
+      }
+    }
+  });
+
+  test("stored email delivery wording is not shown as a promise", () => {
+    assert.doesNotMatch(publicDeliveryMethod("Digital code sent to your delivery email"), /e-?mail/i);
+    assert.equal(publicDeliveryMethod("Direct top-up to player ID"), "Direct top-up to player ID");
   });
 });

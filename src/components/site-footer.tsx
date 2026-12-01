@@ -22,7 +22,8 @@ const GROUPS: { title: string; links: { to: string; label: string }[] }[] = [
     ],
   },
   {
-    title: "Popular",
+    // Buying guides. Not a "popular" list: a guide can describe a listing that is not open for orders yet.
+    title: "Guides",
     links: LANDINGS.map((landing) => ({ to: `/guides/${landing.slug}`, label: landing.h1 })),
   },
   {

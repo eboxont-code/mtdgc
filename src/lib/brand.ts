@@ -3,10 +3,10 @@ import { SITE_URL, WHATSAPP_NUMBER } from "@/lib/format";
 /** Confirmed from the wordmark, footer, README and master plan. */
 export const BRAND_NAME = "MTDGC";
 export const BRAND_FULL_NAME = "Matrix Digital Goods & Commerce";
-export const BRAND_TAGLINE = "Game top-ups, gift cards and subscriptions for Nepal and Australia.";
+export const BRAND_TAGLINE = "Game top-ups and gift cards for Nepal and Australia.";
 
 export const BRAND_DESCRIPTION =
-  "MTDGC (Matrix Digital Goods & Commerce) is the Nepal and Australia store for game top-ups, gift cards and subscriptions. Prices are in NPR, with an Australian dollar guide. You order on this site and receive your item after payment is verified.";
+  "MTDGC (Matrix Digital Goods & Commerce) sells game top-ups and gift cards online for Nepal and Australia. Prices are in NPR, with an Australian dollar guide. You order on this site and receive your item after payment is verified. Other listings are labelled coming soon until they open for orders.";
 
 export const RESELLER_NOTICE =
   "Brand names and logos appear only to identify the product being sold. Trademarks belong to their owners. MTDGC is an independent reseller.";
@@ -32,7 +32,7 @@ export function organizationJson() {
       contactType: "customer support",
       telephone: `+${WHATSAPP_NUMBER}`,
       url: `${SITE_URL}/support`,
-      availableLanguage: ["English", "Nepali"],
+      availableLanguage: ["English"],
       areaServed: ["NP", "AU"],
     },
   };

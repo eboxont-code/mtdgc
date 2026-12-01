@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SITE_URL } from "@/lib/format";
 import { breadcrumbLd, pageLd, canonicalLinks } from "@/lib/seo";
+import { AUD_PAYMENT_NOTE, DELIVERY_RESULT, DELIVERY_TIMING, PAYMENT_STEPS } from "@/lib/customer-copy";
 
 export const Route = createFileRoute("/how-it-works")({
   head: () => ({
@@ -18,9 +19,9 @@ export const Route = createFileRoute("/how-it-works")({
           "How an MTDGC order works: choose a product and denomination, give us the details we need, place the order at checkout, pay and upload your payment proof, then receive your digital item.",
       },
       { property: "og:title", content: "How MTDGC orders and delivery work" },
-      { property: "og:description", content: "Ordering, payment and digital delivery at MTDGC, step by step." },
+      { property: "og:description", content: "How ordering, NPR payment and digital delivery work at MTDGC." },
       { name: "twitter:title", content: "How MTDGC orders and delivery work"  },
-      { name: "twitter:description", content: "Ordering, payment and digital delivery at MTDGC, step by step."  },
+      { name: "twitter:description", content: "How ordering, NPR payment and digital delivery work at MTDGC."  },
       { property: "og:url", content: `${SITE_URL}/how-it-works` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -39,10 +40,10 @@ export const Route = createFileRoute("/how-it-works")({
 
 const STEPS: Array<[string, string, LucideIcon]> = [
   ["Choose a product and denomination", "Each product page shows the available packs or amounts, the region the product works in and what we need from you.", LayoutGrid],
-  ["Add your details", "Game top-ups need a player ID, and some need a zone or server. Gift cards and subscriptions need a delivery email. We check these before fulfilling.", UserRound],
+  ["Add your details", "Each listing shows what it needs: for example a player ID and in-game name, a user ID and zone ID, or an email address. We check these before fulfilling.", UserRound],
   ["Place your order at checkout", "Checkout takes three short steps on this site. When you place the order you get an order number to keep.", ShoppingBag],
-  ["Pay and upload your confirmation", "Your order page shows the QR code or bank details for the NPR total. Pay that amount, then upload your payment confirmation.", Upload],
-  ["Receive your item", "After payment is verified, top-ups are credited to the account you gave us. Codes and subscription details are sent to your delivery email and shown on your order page.", PackageCheck],
+  ["Pay and upload your confirmation", "The order confirmation screen shows the QR code or bank details for the NPR total. Pay that amount, then upload your payment confirmation on your order page.", Upload],
+  ["Receive your item", `After payment is verified. ${DELIVERY_RESULT}`, PackageCheck],
 ];
 
 function HowItWorksPage() {
@@ -56,7 +57,7 @@ function HowItWorksPage() {
           icon={RouteIcon}
           eyebrow="Five steps"
           title="How ordering and delivery works"
-          intro="Order on MTDGC in five steps. You choose the product, pay in NPR, and receive it after payment is verified. The delivery time on each listing is the time to expect."
+          intro="Order on MTDGC in five steps. You choose the product, pay in NPR, and receive it after payment is verified."
         />
 
         <ol className="mt-8 grid gap-3 sm:grid-cols-2">
@@ -75,11 +76,9 @@ function HowItWorksPage() {
         </ol>
 
         <section className="mt-12" aria-labelledby="delivery-times">
-          <h2 id="delivery-times" className="font-display text-lg font-medium">Delivery times</h2>
+          <h2 id="delivery-times" className="font-display text-lg font-medium">Delivery</h2>
           <p className="mt-2 text-sm text-foreground/80">
-            The delivery time on the product page is the time to expect after payment is verified. Top-ups are credited
-            to the player ID on the order. Codes and subscription details go to your delivery email and your order page.
-            If an order passes that time, contact support with your order number.
+            {DELIVERY_RESULT} {DELIVERY_TIMING}
           </p>
           <p className="mt-3 text-sm">
             <Link to="/policies/delivery" className="text-primary">Read the delivery policy</Link>
@@ -91,9 +90,7 @@ function HowItWorksPage() {
         <section className="mt-10">
           <h2 className="font-display text-lg font-medium">Payments</h2>
           <p className="mt-2 text-sm text-foreground/80">
-            MTDGC does not take card numbers on this website. After you place your order, the order page shows the
-            QR code or bank details for the NPR total. Pay that amount, then upload your payment confirmation.
-            Delivery follows verification.
+            MTDGC does not take card numbers on this website. {PAYMENT_STEPS} {AUD_PAYMENT_NOTE}
           </p>
         </section>
 
@@ -101,16 +98,15 @@ function HowItWorksPage() {
           <h2 className="font-display text-lg font-medium">What we need from you</h2>
           <dl className="mt-3 divide-y divide-border text-sm">
             {[
-              ["Software and subscriptions", "Delivery email"],
-              ["Gift cards", "Delivery email"],
-              ["Game top-ups", "Player ID and in-game name; any extra details are shown on the listing"],
+              ["Game top-ups", "The IDs shown on the listing, such as a player ID and in-game name, or a user ID and zone ID"],
+              ["Gift cards", "An email address, as shown on the listing"],
             ].map(([type, details]) => (
               <div key={type} className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-2">
                 <dt className="font-display font-medium">{type}</dt><dd className="text-muted-foreground">{details}</dd>
               </div>
             ))}
           </dl>
-          <p className="mt-3 text-sm text-muted-foreground">Follow the activation steps on your listing after delivery. You can check progress on the <Link to="/track-order" className="inline-flex min-h-11 items-center text-primary">Track order page</Link>.</p>
+          <p className="mt-3 text-sm text-muted-foreground">Follow the redemption steps on your listing after delivery. You can check the order status on the <Link to="/track-order" className="inline-flex min-h-11 items-center text-primary">Track order page</Link>.</p>
         </section>
 
         <section className="mt-10">

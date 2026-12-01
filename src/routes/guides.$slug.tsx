@@ -140,7 +140,7 @@ function GuidePage() {
               ))}
             </ul>
           )}
-          <p className="mt-3 text-sm text-muted-foreground">Current packs, regions and delivery times are on each listing.</p>
+          <p className="mt-3 text-sm text-muted-foreground">Current packs, regions and whether a listing is open for orders are on each product page.</p>
         </section>
 
         <section className="mt-8" aria-labelledby="guide-faq">

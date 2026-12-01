@@ -26,7 +26,7 @@ const NAV = [
 const NOTICES = [
   "MTDGC · Matrix Digital Goods & Commerce",
   "Prices in NPR, with an A$ guide. You pay in NPR.",
-  "Delivered after payment is verified. Track with your order number.",
+  "Pay by QR code or bank transfer. Delivered after payment is verified.",
 ];
 
 function Notices() {
@@ -68,7 +68,7 @@ function HeaderSearch({ id, className = "" }: { id: string; className?: string }
         enterKeyHint="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Search games, gift cards, subscriptions"
+        placeholder="Search games and gift cards"
         className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground md:text-sm"
       />
     </form>

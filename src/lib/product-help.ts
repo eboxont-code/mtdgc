@@ -5,7 +5,10 @@ const HELP: Array<[RegExp, string]> = [
   [/player id|user id|uid/i, "Open the game, tap your profile picture and copy the number shown under your name."],
   [/server|zone/i, "Shown next to your Player ID on the profile screen, usually in brackets."],
   [/region/i, "Must match the region your account was created in, or the top-up may not apply."],
-  [/email/i, "We send codes and order updates here. Check it for typos before you continue."],
+  [/supercell id/i, "The email address linked to your Supercell ID. Check it for typos."],
+  [/player tag/i, "Shown on your Clash of Clans profile, starting with #."],
+  [/nickname|in-game name/i, "Your in-game name, used to check the player ID before the top-up."],
+  [/email/i, "Our team uses this to reach you about this order. Check it for typos before you continue."],
   [/phone|whatsapp|mobile/i, "The mobile number we should contact about this order."],
   [/username|account/i, "Your public username only. Never share a password."],
 ];

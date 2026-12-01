@@ -35,7 +35,7 @@ export const Route = createFileRoute("/support")({
     ],
     links: canonicalLinks(`${SITE_URL}/support`),
     scripts: [
-      pageLd("ContactPage", "Contact MTDGC", "/support", "Contact MTDGC, Matrix Digital Goods & Commerce, for order help in Nepal and Australia.", { contactPoint: { "@type": "ContactPoint", contactType: "customer support", telephone: "+9779740204403", url: `${SITE_URL}/support`, availableLanguage: ["English", "Nepali"] } }),
+      pageLd("ContactPage", "Contact MTDGC", "/support", "Contact MTDGC, Matrix Digital Goods & Commerce, for order help in Nepal and Australia.", { contactPoint: { "@type": "ContactPoint", contactType: "customer support", telephone: "+9779740204403", url: `${SITE_URL}/support`, availableLanguage: ["English"] } }),
       breadcrumbLd([{ name: "Home", path: "/" }, { name: "Support", path: "/support" }]),
     ],
   }),
@@ -47,10 +47,10 @@ const DRAFT_KEY = "mtdgc-support-draft";
 const SUPPORT_ANSWERS = [
   ["My key does not activate", "Check the activation steps and supported region on the listing. Send support the error message and your order number. Any replacement is subject to the replacement period shown on that listing."],
   ["My subscription stopped working", "Check the plan and activation instructions on the listing, then send support your order number and the problem. Coverage follows the listing's replacement period; changes made to a shared plan are not covered."],
-  ["My delivery is delayed", "Compare the order with the delivery time shown on the listing. Payment checks or supplier downtime can cause delays. If it is later than the time shown, contact support with your order number."],
+  ["My delivery is delayed", "Delivery follows payment verification. Payment checks or supplier downtime can cause delays. If it is taking longer than expected, contact support with your order number."],
   ["When will a refund arrive?", "Contact support to check the refund status. We do not promise a fixed refund time. If we cannot deliver, a full refund applies; other requests follow the refund policy and listing terms."],
-  ["Which details do you need?", "Send your order number and a description of the problem. Software, subscriptions and gift cards use a delivery email; game top-ups use the required player details. Never send passwords, OTPs or payment PINs."],
-  ["How do I pay and upload a screenshot?", "Place your order on the site. Use the QR or bank details shown, then upload the payment screenshot and transaction reference on your order page. If no payment details are shown, our team will send them shortly. Delivery follows payment verification."],
+  ["Which details do you need?", "Send your order number and a description of the problem. Include the details the listing asked for, such as your player ID. Never send passwords, OTPs or payment PINs."],
+  ["How do I pay and upload a screenshot?", "Place your order on the site. Use the QR or bank details shown when you place the order, then upload the payment screenshot and transaction reference on your order page. If no payment details are shown, do not pay yet; contact support with your order number. Delivery follows payment verification."],
   ["Where can I find my order number?", "Your order number is on the confirmation page and, for signed-in orders, in Your orders. Tracking also requires the contact details used for the order; the order number alone does not reveal it."],
 ] as const;
 

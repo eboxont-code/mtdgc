@@ -37,6 +37,8 @@ export function publicDeliveryMethod(value: string | null | undefined): string {
   if (!trimmed || trimmed.toLowerCase() === "confirmed after order review" || trimmed.toLowerCase() === "manual digital fulfilment") {
     return "Digital delivery after payment is verified";
   }
+  // The site sends no email yet, so stored email-delivery wording is not shown as a promise.
+  if (/e-?mail/i.test(trimmed)) return "Digital code, given to you by our team after payment is verified";
   return trimmed;
 }
 
@@ -77,12 +79,6 @@ export const ACCOUNT_TYPE_LABEL = {
   shared: "Shared account, you get one profile or seat",
   own_account: "Activated on your own account",
   licence_key: "Licence key",
-} as const;
-
-export const DELIVERY_CHANNEL_LABEL = {
-  email: "By email",
-  order_page: "On your order page",
-  email_and_order_page: "By email and on your order page",
 } as const;
 
 export const AVAILABILITY_LABEL: Readonly<Record<string, string>> = new Proxy(
@@ -136,7 +132,7 @@ export const ORDER_STEPS: Array<{ title: string; body: string; statuses: string[
   { title: "Payment received", body: "Your payment confirmation is in. Delivery waits until the payment is verified.", statuses: ["payment_submitted", "paid"] },
   { title: "Verified", body: "Payment is verified. Your order moves on to delivery.", statuses: ["verified"] },
   { title: "Processing", body: "Your order is being prepared for delivery.", statuses: ["processing"] },
-  { title: "Delivered", body: "Your order is marked delivered. Check your order page and delivery email for the key, code or top-up.", statuses: ["delivered", "fulfilled", "completed"] },
+  { title: "Delivered", body: "Your order is marked delivered. Check the account you gave us for the top-up, or the code our team gave you.", statuses: ["delivered", "fulfilled", "completed"] },
 ];
 
 export const ORDER_NOTICE: Record<string, string> = {

@@ -30,7 +30,7 @@ function NotFoundComponent() {
         <div className="mb-7 flex justify-center"><Wordmark size="lg" /></div>
         <h1 className="mt-3 font-display text-3xl font-medium">This page is not here</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          The link may be out of date or mistyped. The catalog below has every product MTDGC currently sells.
+          The link may be out of date or mistyped. The catalog shows what you can order now.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Link

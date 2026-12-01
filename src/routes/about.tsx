@@ -51,7 +51,7 @@ function AboutPage() {
             {BRAND_DESCRIPTION}
           </p>
           <p>
-            You order on this website. Each listing shows the pack, the region and the delivery time to expect. Checkout gives you an order number and the NPR total. You pay that total by QR or bank transfer, upload your payment confirmation, and the top-up, code or subscription details are delivered after payment is verified.
+            You order on this website. Each listing shows the pack, the region and the details we need from you. Checkout gives you an order number and the NPR total. You pay that total by QR code or bank transfer, upload your payment confirmation, and the top-up or code is delivered after payment is verified.
           </p>
           <p>
             Prices are in Nepalese rupees. Customers in Australia also see an Australian dollar guide beside the NPR price so the amount is easy to read. The guide is not a second price. The amount you pay is the NPR total at checkout.
@@ -68,8 +68,8 @@ function AboutPage() {
           <ul className="mt-3 space-y-2 text-sm text-foreground/85">
             <li><Link to="/categories/$slug" params={{ slug: "game-top-ups" }} className="text-primary">Game top-ups</Link>: in-game currency and passes, credited with the player details on the listing.</li>
             <li><Link to="/categories/$slug" params={{ slug: "gift-cards" }} className="text-primary">Gift cards</Link>: digital codes and wallet balance, with the region stated on the listing.</li>
-            <li><Link to="/categories/$slug" params={{ slug: "subscriptions" }} className="text-primary">Subscriptions</Link>: plans for a fixed period, with the length and delivery details on the listing.</li>
-            <li><Link to="/catalog" className="text-primary">Full catalog</Link>: every published listing, with its price and delivery time.</li>
+            <li><Link to="/categories/$slug" params={{ slug: "subscriptions" }} className="text-primary">Subscriptions</Link>: planned. None are open for orders yet; listings say so on their pages.</li>
+            <li><Link to="/catalog" className="text-primary">Full catalog</Link>: what you can order now, with other listings labelled until they open.</li>
           </ul>
         </section>
 

@@ -12,6 +12,7 @@ import { listCatalog } from "@/lib/catalog.functions";
 import { SITE_URL } from "@/lib/format";
 import { availabilityCounts } from "@/lib/product-availability";
 import { breadcrumbLd, itemListLd, canonicalLinks } from "@/lib/seo";
+import { honestCategoryDescription } from "@/lib/storefront-lists";
 
 export const Route = createFileRoute("/categories/")({
   loader: () => listCatalog(),
@@ -21,12 +22,12 @@ export const Route = createFileRoute("/categories/")({
       {
         name: "description",
         content:
-          "Browse MTDGC categories: game top-ups, gift cards and subscriptions for Nepal and Australia. Each category lists what is available and the delivery time to expect.",
+          "Browse MTDGC categories: game top-ups, gift cards and subscriptions for Nepal and Australia. Each category shows what can be ordered now and what is still coming soon.",
       },
-      { property: "og:title", content: "Shop by category: software, subscriptions and more | MTDGC" },
-      { property: "og:description", content: "Game top-ups, gift cards and subscriptions available from MTDGC." },
+      { property: "og:title", content: "Shop by category | MTDGC" },
+      { property: "og:description", content: "MTDGC categories: what can be ordered now and what is coming soon." },
       { name: "twitter:title", content: "Shop by category: software, subscriptions and more | MTDGC"  },
-      { name: "twitter:description", content: "Game top-ups, gift cards and subscriptions available from MTDGC."  },
+      { name: "twitter:description", content: "MTDGC categories: what can be ordered now and what is coming soon."  },
       { property: "og:url", content: `${SITE_URL}/categories` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -67,7 +68,7 @@ function CategoriesIndexPage() {
                       <span className="ml-2 text-sm text-muted-foreground">({counts.available} available now)</span>
                     </Link>
                   </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">{category.description}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{honestCategoryDescription(category, products)}</p>
                   <p className="mt-2 font-display text-xs text-muted-foreground">
                     {counts.available} available now / {counts.comingSoon} coming soon / {counts.unavailable} unavailable
                   </p>

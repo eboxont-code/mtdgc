@@ -127,8 +127,8 @@ function TrackOrderPage() {
           </>}
         />
         <p className="mt-2 max-w-[62ch] text-sm text-muted-foreground">
-          Where to find your order number: it is shown on the order confirmation page right after you place an order
-          and in the confirmation email we send you.
+          Where to find your order number: it is shown on the order confirmation screen right after you place an
+          order. If you were signed in, it is also in your account.
         </p>
 
         <form onSubmit={submit} className="mt-6 grid gap-3 md:max-w-xl" noValidate>
@@ -156,7 +156,7 @@ function TrackOrderPage() {
               className="mt-1 min-h-11 w-full rounded-md border border-input bg-card px-3 font-display text-sm focus:border-primary"
             />
           </label>
-          <p id="tracking-contact-hint" className="text-sm text-muted-foreground">Use the same email or phone number you entered when placing the order. Both details are required to check its status.</p>
+          <p id="tracking-contact-hint" className="text-sm text-muted-foreground">Enter the order number and either the email or the phone number you gave at checkout. Orders placed while signed in open from your account.</p>
           {error && <p id="tracking-error" role="alert" className="text-sm text-destructive">{error}</p>}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={loading}>{loading ? "Checking" : "Check my order"}</Button>

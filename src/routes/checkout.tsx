@@ -38,6 +38,7 @@ import { formatMoney, SITE_URL } from "@/lib/format";
 import { CHECKOUT_REGIONS, cartCurrency, regionForCurrency, UNPAID_ORDER_EXPIRY_NOTICE } from "@/lib/checkout-region";
 import { MIXED_CURRENCY_MESSAGE } from "@/lib/checkout-error";
 import { CUSTOMER_CREDENTIAL_WARNING } from "@/lib/supplier-safety";
+import { MISSING_PAYMENT_DETAILS } from "@/lib/customer-copy";
 import { enabledProviders, payIdConfig, providersFor, type PaymentCurrency } from "@/lib/payments";
 import { Check, ChevronDown, Lock, QrCode, ShieldCheck } from "lucide-react";
 
@@ -285,6 +286,8 @@ function CheckoutPage() {
   const shownLines = placed?.lines ?? lines;
   const confirmationLines = lines.filter((line) => requiresOrderDetailsConfirmation([line]));
   const detailsToConfirm = confirmationLines.length > 0 ? confirmationLines : lines;
+  // The warning names only the fields these top-up listings asked for.
+  const topupFields = lines.filter((line) => isTopup(line.categorySlug)).flatMap((line) => Object.keys(line.fields ?? {}));
   const itemCount = shownLines.reduce((sum, line) => sum + line.quantity, 0);
   const totalMinor = placed?.totalMinor ?? subtotalMinor;
   const currency: PaymentCurrency = placed?.currency ?? cartPayCurrency;
@@ -436,7 +439,7 @@ function CheckoutPage() {
                             <span aria-hidden="true" className="text-lg leading-none">{region.flag}</span>
                             <span className="min-w-0">
                               <span className="block font-display text-sm font-semibold">{region.country}</span>
-                              <span className="block font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Pay in {region.currency}</span>
+                              <span className="block font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">{region.currency === "AUD" && !payId.enabled ? "AUD · coming soon" : `Pay in ${region.currency}`}</span>
                             </span>
                           </button>
                         );
@@ -536,7 +539,7 @@ function CheckoutPage() {
                     <p className="font-display font-medium">How paying works</p>
                     <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs text-muted-foreground">
                       <li>Place your order to get your order number. No card is charged on this site.</li>
-                      <li>{pay?.configured ? "The QR code and bank details appear on the next screen." : "Our team will send payment details shortly after you place the order."}</li>
+                      <li>{pay?.configured ? "The QR code and bank details appear on the next screen." : "Payment details are not set up here right now. Contact support with your order number before paying."}</li>
                       <li>Pay the exact total, then upload your payment screenshot with the transaction reference.</li>
                       <li>We verify the payment and deliver your order.</li>
                       <li>{UNPAID_ORDER_EXPIRY_NOTICE}</li>
@@ -553,7 +556,7 @@ function CheckoutPage() {
                     {totals}
                     {note.trim() && <p className="mt-3 text-xs text-muted-foreground">Note: {note}</p>}
                     {placeError && <p role="alert" className="mt-3 text-sm text-destructive">{placeError}</p>}
-                    {lines.some((line) => isTopup(line.categorySlug)) && <div className="mt-3"><TopupWarning /></div>}
+                    {lines.some((line) => isTopup(line.categorySlug)) && <div className="mt-3"><TopupWarning fields={topupFields} /></div>}
                     <Button size="lg" className="mt-4 hidden w-full md:flex" disabled={sending} onClick={requestPlaceOrder}>
                       {sending ? "Placing your order" : placeError ? "Try again" : "Place order"}
                     </Button>
@@ -577,7 +580,7 @@ function CheckoutPage() {
                           <p>Account name: <strong>{payId.accountName}</strong></p>
                         </div>
                       ) : (
-                        <p className="mt-2">PayID coming soon. Our team will contact you with payment details.</p>
+                        <p className="mt-2">PayID is coming soon and is not open yet. Do not pay: contact support with your order number.</p>
                       )
                     ) : pay?.configured ? (
                       <div className="mt-2 space-y-2">
@@ -589,7 +592,7 @@ function CheckoutPage() {
                         {pay.instructions && <p className="text-muted-foreground">{pay.instructions}</p>}
                       </div>
                     ) : (
-                      <p className="mt-2">Our team will send payment details shortly. Keep your order number handy.</p>
+                      <p className="mt-2">{MISSING_PAYMENT_DETAILS}</p>
                     )}
                   </div>
                   <p className="mt-3 rounded-lg border border-border bg-secondary/60 p-2.5 text-xs">{UNPAID_ORDER_EXPIRY_NOTICE}</p>
@@ -617,7 +620,7 @@ function CheckoutPage() {
       {/* Sticky action bar on phones */}
       {hydrated && !placed && lines.length > 0 && primaryAction && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 backdrop-blur md:hidden">
-          {step === 2 && lines.some((line) => isTopup(line.categorySlug)) && <div className="mb-3"><TopupWarning /></div>}
+          {step === 2 && lines.some((line) => isTopup(line.categorySlug)) && <div className="mb-3"><TopupWarning fields={topupFields} /></div>}
           <div className="flex items-center gap-3">
             {step > 0 && (
               <Button variant="outline" className="h-11 shrink-0 px-4" onClick={() => setStep((s) => s - 1)}>Back</Button>
@@ -636,12 +639,12 @@ function CheckoutPage() {
             <AlertDialogTitle>Confirm your product and delivery details</AlertDialogTitle>
             <AlertDialogDescription>
               Review the exact product, selected option, listed region and delivery details below. A wrong player/account
-              identifier or delivery email may direct a top-up or digital code to a different account or recipient.
+              identifier or email address may direct a top-up or digital code to a different account or recipient.
               Go back and edit anything uncertain before placing the order. This is an accuracy check; it does not
               confirm payment settlement or supplier-specific reversibility.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          {lines.some((line) => isTopup(line.categorySlug)) && <TopupWarning />}
+          {lines.some((line) => isTopup(line.categorySlug)) && <TopupWarning fields={topupFields} />}
           <div className="max-h-64 space-y-3 overflow-y-auto">
             {detailsToConfirm.map((line) => (
               <section key={line.sku} className="rounded-xl border border-border bg-background/50 p-3 text-sm">

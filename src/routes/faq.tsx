@@ -8,23 +8,24 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SITE_URL } from "@/lib/format";
 import { breadcrumbLd, pageLd, canonicalLinks } from "@/lib/seo";
+import { AUD_PAYMENT_NOTE, DELIVERY_RESULT, DELIVERY_TIMING, PAYMENT_STEPS } from "@/lib/customer-copy";
 
 const FAQS: [string, string][] = [
   [
     "How long does delivery take?",
-    "Each listing shows its usual delivery time. We check your payment before preparing the order. If your order is taking longer than the time shown, contact support with your order number so we can check it.",
+    DELIVERY_TIMING,
   ],
   [
     "What details do you need from me?",
-    "The product page lists the details needed for your order. Software, subscriptions and gift cards usually need a delivery email. Game top-ups need the player details requested on the listing. Please check those details before ordering.",
+    "The product page lists the details needed for your order. Game top-ups need the player details requested on that listing, such as a player ID. Gift cards ask for an email address. Please check those details before ordering.",
   ],
   [
     "How do I pay?",
-    "Place your order on this site, then pay using the QR or bank details shown for your order. If no payment details are shown, our team will send them shortly. Upload your payment screenshot and transaction reference on your order page. Our team verifies the payment before delivery. No card payments are taken on this site.",
+    `${PAYMENT_STEPS} No card payments are taken on this site. ${AUD_PAYMENT_NOTE}`,
   ],
   [
-    "Where do my key or account details appear?",
-    "Your delivery details appear on your order page and are sent by email. Follow the activation instructions on the listing. Contact support with your order number if you cannot find them.",
+    "How do I receive what I ordered?",
+    `${DELIVERY_RESULT} Contact support with your order number if anything is missing.`,
   ],
   [
     "Does my subscription renew automatically?",

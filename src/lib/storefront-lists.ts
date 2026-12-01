@@ -54,3 +54,13 @@ export function categoriesByOrderable<C extends { slug: string }, P extends Avai
     .sort((a, b) => b.n - a.n || a.index - b.index)
     .map(({ category }) => category);
 }
+
+/** Category blurb that never pitches a category with nothing open for orders. */
+export function honestCategoryDescription(
+  category: { slug: string; name: string; description?: string | null },
+  products: readonly (AvailabilityProduct & { category?: { slug: string } | null })[],
+): string {
+  const open = orderableOnly(products).some((product) => product.category?.slug === category.slug);
+  if (open) return category.description?.trim() ?? "";
+  return `No ${category.name.toLowerCase()} listings are open for orders yet. Planned listings are labelled coming soon on their pages.`;
+}

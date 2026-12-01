@@ -23,7 +23,7 @@ export const Route = createFileRoute("/products/")({
       {
         name: "description",
         content:
-          "Every product at MTDGC, Matrix Digital Goods & Commerce: game top-ups, gift cards and subscriptions for Nepal and Australia, priced in NPR with an Australian dollar guide.",
+          "Products at MTDGC, Matrix Digital Goods & Commerce: game top-ups and gift cards you can order now for Nepal and Australia, priced in NPR with an Australian dollar guide. Other listings are labelled coming soon.",
       },
       { property: "og:title", content: "All MTDGC products" },
       { property: "og:description", content: "Every MTDGC product page in one list, priced in Nepalese rupees." },

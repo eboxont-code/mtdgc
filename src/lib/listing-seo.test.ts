@@ -44,3 +44,16 @@ describe("listing metadata identity", () => {
     assert.equal(listingCanonical("categories", "gift-cards?sort=price&region=AU"), "https://mtdgc.com/categories/gift-cards");
   });
 });
+describe("closed listings do not read as buyable", () => {
+  test("coming-soon product metadata drops the buy pitch", () => {
+    const closed = productListingSeo({ slug: "steam-wallet-code", name: "Steam Wallet Code" }, false);
+    assert.doesNotMatch(closed.description, /\bbuy\b|priced in npr/i);
+    assert.match(closed.description, /not open for orders/i);
+    assert.match(productListingSeo({ slug: "pubg", name: "PUBG Mobile UC" }).description, /^Buy PUBG Mobile UC/);
+  });
+  test("a category with nothing orderable says so", () => {
+    const seo = categoryListingSeo({ slug: "software", name: "Software", description: "Genuine software licences and keys." }, 0);
+    assert.doesNotMatch(seo.description, /genuine|shop/i);
+    assert.match(seo.description, /no listings are open for orders yet/i);
+  });
+});

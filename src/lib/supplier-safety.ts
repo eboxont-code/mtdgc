@@ -29,7 +29,7 @@ export const UNSAFE_CUSTOMER_REQUIREMENT_MESSAGE =
   "Do not request passwords, passcodes/passkeys, OTP/2FA/MFA codes, PINs, recovery/backup secrets, security answers, card/bank credentials, session/access tokens, API/client/developer keys or tokens, private keys or remote account access. Request only necessary product identifiers and delivery contact details.";
 
 export const CUSTOMER_CREDENTIAL_WARNING =
-  "Never share passwords, passcodes, passkeys, OTP/2FA/MFA codes, PINs, recovery/backup codes, security answers, card security codes, API/client/developer keys or tokens, private keys, session tokens or account-access credentials with MTDGC or a supplier.";
+  "MTDGC never asks for your password, one-time code (OTP), PIN, bank login or recovery codes. Never share them with anyone.";
 
 function normaliseRequirementLabel(requirement: string): string {
   return requirement

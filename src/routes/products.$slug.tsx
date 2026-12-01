@@ -19,7 +19,7 @@ import { WishlistButton } from "@/components/wishlist-button";
 import { getProductBySlug } from "@/lib/catalog.functions";
 import { productListingSeo } from "@/lib/listing-seo";
 import { isSampleListing, PRICE_COMING_SOON, pricesHidden } from "@/lib/price-visibility";
-import { availabilityLabel, isPurchasableVariant, lowestPurchasableVariant, purchasableVariants, selectProductVariant } from "@/lib/product-availability";
+import { availabilityLabel, isPurchasable, isPurchasableVariant, lowestPurchasableVariant, purchasableVariants, selectProductVariant } from "@/lib/product-availability";
 import { requiredProductFields } from "@/lib/product-fields";
 import { listingRegion } from "@/lib/product-region";
 import { useCart } from "@/lib/cart";
@@ -54,7 +54,7 @@ export const Route = createFileRoute("/products/$slug")({
       return { meta: [{ title: "Product not found | MTDGC" }, { name: "robots", content: "noindex" }] };
     }
     const product = loaderData.product;
-    const { url, title, description } = productListingSeo(product);
+    const { url, title, description } = productListingSeo(product, isPurchasable(product));
     const image = product.image_url ? (product.image_url.startsWith("http") ? product.image_url : `${SITE_URL}${product.image_url}`) : undefined;
     const orderableVariants = purchasableVariants(product);
     const lowestPrice = lowestPurchasableVariant(product)?.price_minor ?? 0;
@@ -271,7 +271,7 @@ function ProductPage() {
 
   const trust = (
     <ul className="space-y-2 text-[13px] text-foreground/85">
-      <li className="flex gap-2"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />Pay the NPR total. Delivery follows payment verification, within the time on this listing.</li>
+      <li className="flex gap-2"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />Pay the NPR total by QR code or bank transfer. Delivery follows payment verification.</li>
       <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" /><span>Refunds follow our <Link to="/policies/refunds" className="text-primary underline underline-offset-2">refund policy</Link>.</span></li>
       <li className="flex gap-2"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" /><span>{CUSTOMER_CREDENTIAL_WARNING}</span></li>
       {wa && <li className="flex gap-2"><MessageCircle className="mt-0.5 size-4 shrink-0 text-primary" /><span>Questions first? <a href={wa} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">Ask on WhatsApp</a>.</span></li>}
@@ -317,7 +317,8 @@ function ProductPage() {
               </div>
               <div className="min-w-0 md:hidden">
                 <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-primary">{product.brand}</p>
-                <h1 className="mt-1 font-display text-[22px] font-semibold leading-tight">{product.name}</h1>
+                {/* Visual title on phones only; the single H1 is below and stays in the accessibility tree. */}
+                <p aria-hidden="true" className="mt-1 font-display text-[22px] font-semibold leading-tight">{product.name}</p>
                 <p className="mt-1 line-clamp-3 text-[13px] text-muted-foreground">{product.summary}</p>
                 <ResellerNotice className="mt-2" />
               </div>
@@ -343,7 +344,7 @@ function ProductPage() {
               {deliveryTime && <p className="mt-1 text-xs text-muted-foreground">{deliveryTime}</p>}
               {purchaseDetailsBlock && <div className="mt-3">{purchaseDetailsBlock}</div>}
               {regionText && <div className="mt-3"><ProductRegionNotice region={regionText} /></div>}
-              {isTopup(product.category?.slug) && <div className="mt-3"><TopupWarning /></div>}
+              {isTopup(product.category?.slug) && <div className="mt-3"><TopupWarning fields={safeRequirements} /></div>}
               <div className="mt-4">{actions}</div>
               <div className="mt-4 border-t border-border pt-4">{trust}</div>
             </div>
@@ -351,9 +352,9 @@ function ProductPage() {
 
           {/* Right: details and steps */}
           <div className="min-w-0">
+            <p className="hidden font-mono text-[11px] uppercase tracking-[0.14em] text-primary md:block">{product.brand}</p>
+            <h1 className="sr-only md:not-sr-only md:mt-1 md:font-display md:text-4xl md:font-semibold">{product.name}</h1>
             <div className="hidden md:block">
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-primary">{product.brand}</p>
-              <h1 className="mt-1 font-display text-4xl font-semibold">{product.name}</h1>
               <p className="mt-2 text-sm text-muted-foreground">{product.summary}</p>
               <ResellerNotice className="mt-2" />
             </div>
@@ -383,7 +384,7 @@ function ProductPage() {
               <section className="mt-6 rounded-2xl border border-border bg-card p-4 md:p-5">
                 <StepTitle n={1}>Your details</StepTitle>
                 <p role="note" className="mt-3 text-xs text-muted-foreground">{CUSTOMER_CREDENTIAL_WARNING}</p>
-                {isTopup(product.category?.slug) && <div className="mt-3"><TopupWarning /><PlayerIdHelp brand={product.brand} /></div>}
+                {isTopup(product.category?.slug) && <div className="mt-3"><TopupWarning fields={safeRequirements} /><PlayerIdHelp brand={product.brand} /></div>}
                 <div className="mt-4 space-y-3">
                   {safeRequirements.map((requirement, index) => {
                     const help = productIdentifierHelp(product.name, requirement) ?? requirementHelp(requirement);
@@ -461,7 +462,7 @@ function ProductPage() {
               <ol aria-label="How payment works" className="mt-3 space-y-1.5 text-xs text-foreground/85">
                 <li className="flex gap-2"><span className="font-mono text-primary">1.</span><span>Place your order. Your order page shows the QR code or bank details for the NPR total.</span></li>
                 <li className="flex gap-2"><span className="font-mono text-primary">2.</span><span>Pay that total, then upload your payment confirmation.</span></li>
-                <li className="flex gap-2"><span className="font-mono text-primary">3.</span><span>We verify the payment and deliver within the time shown on this listing.</span></li>
+                <li className="flex gap-2"><span className="font-mono text-primary">3.</span><span>We verify the payment, then deliver. Contact support with your order number if it is taking longer than expected.</span></li>
               </ol>
             </section>
 
@@ -548,7 +549,7 @@ function ProductPage() {
         {(purchaseDetailsBlock || regionText) && <div className="mb-3 max-h-[25vh] space-y-2 overflow-y-auto">
           {purchaseDetailsBlock}
           <ProductRegionNotice region={regionText} />
-          {isTopup(product.category?.slug) && <TopupWarning />}
+          {isTopup(product.category?.slug) && <TopupWarning fields={safeRequirements} />}
         </div>}
         <div className="flex items-center gap-2.5">
           <div className="min-w-0 flex-1">

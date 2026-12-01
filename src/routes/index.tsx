@@ -18,28 +18,29 @@ import { SITE_URL, whatsappLink } from "@/lib/format";
 import { LANDINGS } from "@/lib/landings";
 import { bestDeal } from "@/lib/pricing";
 import { canonicalLinks, faqLd } from "@/lib/seo";
+import { DELIVERY_RESULT, DELIVERY_TIMING, PAYMENT_STEPS } from "@/lib/customer-copy";
 import { availabilityTier, categoriesByOrderable, guidesWithOrderable, orderableOnly } from "@/lib/storefront-lists";
 
 const FAQS: [string, string][] = [
   [
     "How do I pay?",
-    "Place the order on this site. Your order page shows the QR code or bank details for the NPR total. Pay that amount, then upload your payment confirmation. Delivery follows verification.",
+    PAYMENT_STEPS,
   ],
   [
     "How fast is delivery?",
-    "The listing states the delivery time to expect. Delivery follows payment verification. If an order passes that time, contact support with your order number.",
+    DELIVERY_TIMING,
   ],
   [
-    "Where do my key or account details appear?",
-    "After delivery, check your order page and delivery email for your key, code or account details. Follow the activation instructions on the listing.",
+    "How do I receive what I ordered?",
+    DELIVERY_RESULT,
   ],
   [
-    "Do subscriptions renew on their own?",
-    "Check the plan details on the listing for its duration and renewal terms. If those terms are not shown, ask support before ordering.",
+    "Can I order subscriptions or software?",
+    "Not yet. Those listings are labelled coming soon and cannot be ordered. Game top-ups and gift cards shown as available can be ordered now.",
   ],
   [
-    "What if my key does not activate?",
-    "Check the activation instructions and region on the listing. If it still does not work, contact support with your order number and the error message. Never send your password.",
+    "What if my top-up or code does not work?",
+    "Check the region and the details on your order. If it still does not work, contact support with your order number and any error message. Never send your password.",
   ],
 ];
 
@@ -218,8 +219,8 @@ function Index() {
           <h2 className="mb-5 font-display text-[17px] font-medium md:text-2xl">How it works</h2>
           <ol className="grid gap-4 md:grid-cols-3">
             {[
-              ["1", "Choose a product", "Pick a game top-up, subscription or gift card and select the option you want."],
-              ["2", "Enter your details", "Add the player ID or delivery email the product needs."],
+              ["1", "Choose a product", "Pick a game top-up or gift card and select the option you want."],
+              ["2", "Enter your details", "Add the player ID or other details the listing asks for."],
               ["3", "Pay and receive", "Pay by QR code or bank transfer, upload your screenshot, and we deliver after checking it."],
             ].map(([number, title, text]) => (
               <li key={number} className="flex gap-3">
@@ -239,7 +240,7 @@ function Index() {
           <div className="mx-auto max-w-6xl px-4 py-7">
             <h2 className="mb-2 font-display text-[17px] font-medium md:text-2xl">Frequently asked</h2>
             {FAQS.map(([question, answer]) => (
-              <details key={question} className="group border-b border-border" open>
+              <details key={question} className="group border-b border-border">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between py-4 text-left font-display text-sm font-medium [&::-webkit-details-marker]:hidden">
                   {question}
                   <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" />

@@ -25,7 +25,7 @@ export const LANDINGS: Landing[] = [
       "Free Fire diamonds are the in-game currency for Garena Free Fire. On MTDGC you choose a diamond pack, send the player ID from your profile, and the diamonds are credited to that account after your payment is verified.",
       "Packs are priced in Nepalese rupees. Customers in Australia also see an Australian dollar guide beside the NPR price. The amount you pay is the NPR total at checkout.",
       "Diamonds are used for characters, bundles, the Elite Pass and in-game events. MTDGC needs the player ID and the in-game name shown on the listing. It does not need your Free Fire password. Check the ID before you place the order, because a credited top-up stays on the account that received it.",
-      "The delivery time to expect is the time printed on the Free Fire Diamonds listing. Delivery follows payment verification.",
+      "Delivery follows payment verification. If it is taking longer than expected, contact support with your order number.",
     ],
     steps: [
       { title: "Open the listing", body: "Choose a diamond pack on the Free Fire Diamonds page. The NPR price, and the Australian dollar guide, are on that page." },
@@ -48,7 +48,7 @@ export const LANDINGS: Landing[] = [
       },
       {
         q: "How long does a Free Fire top-up take?",
-        a: "The Free Fire Diamonds listing states the delivery time to expect. Delivery follows payment verification. If the order passes that time, contact support with your order number.",
+        a: "The top-up is credited after your payment is verified. MTDGC does not publish a fixed time. If it is taking longer than expected, contact support with your order number.",
       },
     ],
   },
@@ -64,7 +64,7 @@ export const LANDINGS: Landing[] = [
       "Unknown Cash (UC) is the in-game currency for PUBG Mobile. MTDGC credits the pack you choose to the player ID on your order after payment is verified. UC is used for the Royale Pass, crates and the in-game shop.",
       "Every pack is priced in NPR. An Australian dollar guide sits beside the price so customers in Australia can read it before they pay. Checkout stays in NPR.",
       "Find your PUBG Mobile player ID on your profile screen and copy it carefully. MTDGC does not need your login or password. A credited top-up cannot be moved to a different ID.",
-      "Use the delivery time on the PUBG Mobile UC listing as the time to expect. You can follow the order with your order number.",
+      "UC is credited after your payment is verified. You can check the order status with your order number, and contact support if it is taking longer than expected.",
     ],
     steps: [
       { title: "Choose a UC pack", body: "Open the PUBG Mobile UC listing and select the pack. The selling price is the NPR amount." },
@@ -102,13 +102,13 @@ export const LANDINGS: Landing[] = [
     paragraphs: [
       "A Steam wallet code adds balance to a Steam account. The code is tied to a store region, so the region on the denomination has to match the region of the Steam account that will redeem it.",
       "MTDGC lists Steam wallet codes with the NPR selling price and an Australian dollar guide. The product page shows whether that code can be ordered today. If the listing is not open, you cannot check out, and no payment is taken.",
-      "When a code is open for orders, you place the order on this site, pay the NPR total, and upload your payment confirmation. After payment is verified, the code is sent to your delivery email and shown on your order page.",
-      "Redeem a code in the Steam client under Games, then Redeem a Steam Wallet Code, while signed in to the account that should receive the balance. A code that has been revealed cannot be taken back, so confirm the region and the email before you pay.",
+      "When a code is open for orders, you place the order on this site, pay the NPR total, and upload your payment confirmation. The listing will state how the code is delivered before it opens.",
+      "Redeem a code in the Steam client under Games, then Redeem a Steam Wallet Code, while signed in to the account that should receive the balance. A code that has been revealed cannot be taken back, so confirm the region and your contact details before you pay.",
     ],
     steps: [
       { title: "Check the listing", body: "Open the Steam Wallet Code page. It shows the region, the NPR price and whether the code can be ordered." },
       { title: "Match your Steam region", body: "The wallet region on the denomination must be the region of your Steam account. A mismatch will not redeem." },
-      { title: "Order and pay in NPR", body: "Place the order with your delivery email, pay the NPR total, and upload your payment confirmation." },
+      { title: "Order and pay in NPR", body: "When the listing is open, place the order, pay the NPR total, and upload your payment confirmation." },
       { title: "Redeem the code", body: "After verification, redeem the code in Steam on the account that should receive the wallet balance." },
     ],
     faqs: [
@@ -122,11 +122,11 @@ export const LANDINGS: Landing[] = [
       },
       {
         q: "How is the code delivered?",
-        a: "After payment is verified, the code is sent to your delivery email and shown on your order page.",
+        a: "The Steam Wallet Code listing will state how the code is delivered before it opens for orders. Until then it cannot be ordered.",
       },
       {
         q: "Who sells the code?",
-        a: "MTDGC, Matrix Digital Goods & Commerce, sells the code as an independent reseller. Steam and Valve trademarks belong to their owners.",
+        a: "MTDGC, Matrix Digital Goods & Commerce, lists the code as an independent reseller. Steam and Valve trademarks belong to their owners.",
       },
     ],
   },
@@ -142,7 +142,7 @@ export const LANDINGS: Landing[] = [
       "MTDGC sells game top-ups to customers in Australia and Nepal. You order on this website: choose the game, enter the player ID the listing asks for, and pay the NPR total. The top-up is credited after payment is verified.",
       "Prices are set in Nepalese rupees. Each price also shows an Australian dollar guide so you can read the amount before you pay. The guide is not a second checkout currency. The amount due is the NPR price.",
       "A top-up uses the player ID, and sometimes a zone or server ID, from your game profile. MTDGC does not ask for your game password, one-time code or payment PIN. Support for customers in Australia is the same WhatsApp line and the support page on this site.",
-      "The delivery time on the game's listing is the time to expect. Track the order with the order number from checkout, and contact support if it passes that time.",
+      "Delivery follows payment verification. Check the order status with the order number from checkout, and contact support if it is taking longer than expected.",
     ],
     steps: [
       { title: "Pick the game", body: "Open a game top-up listing. The page shows the packs, the region and the details the order needs." },

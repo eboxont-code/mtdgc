@@ -58,3 +58,13 @@ describe("purchasable-first storefront lists", () => {
     }
   });
 });
+
+describe("honest category descriptions", () => {
+  test("a category with nothing orderable does not pitch its stored description", async () => {
+    const { honestCategoryDescription } = await import("./storefront-lists");
+    const software = { slug: "software", name: "Software", description: "Genuine software licences and keys." };
+    assert.match(honestCategoryDescription(software, all), /No software listings are open for orders yet/);
+    const topups = { slug: "game-top-ups", name: "Game Top-Ups", description: "Top up your games." };
+    assert.equal(honestCategoryDescription(topups, all), "Top up your games.");
+  });
+});

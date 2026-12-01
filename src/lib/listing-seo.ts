@@ -17,7 +17,8 @@ export function listingCanonical(kind: "products" | "categories", slug: string) 
   return `${SITE_URL}/${kind}/${encodeURIComponent(identity)}`;
 }
 
-export function productListingSeo(product: ProductIdentity) {
+/** `orderable: false` marks a coming-soon or unavailable listing; its metadata must not read as buyable. */
+export function productListingSeo(product: ProductIdentity, orderable = true) {
   const name = listingName(product, "Product");
   const type = clean(product.category?.name);
   const region = clean(product.region);
@@ -26,22 +27,30 @@ export function productListingSeo(product: ProductIdentity) {
   return {
     title: `${details.join(" | ")} | MTDGC`,
     description: [
-      `Buy ${name} from MTDGC, Matrix Digital Goods & Commerce.`,
+      orderable ? `Buy ${name} from MTDGC, Matrix Digital Goods & Commerce.` : `${name} at MTDGC, Matrix Digital Goods & Commerce: not open for orders yet.`,
       type ? `Category: ${type}.` : "",
       region ? `Region: ${region}.` : "",
       platform ? `Platform: ${platform}.` : "",
-      "Priced in NPR with an Australian dollar guide. Delivered after payment is verified.",
+      orderable ? "Priced in NPR with an Australian dollar guide. Delivered after payment is verified." : "This listing cannot be ordered and takes no payment until it opens.",
     ].filter(Boolean).join(" "),
     url: listingCanonical("products", product.slug),
   };
 }
 
-export function categoryListingSeo(category: ListingIdentity & { description?: string | null }) {
+/** `orderableCount: 0` gives an honest "nothing open yet" description instead of a shop pitch. */
+export function categoryListingSeo(category: ListingIdentity & { description?: string | null }, orderableCount?: number) {
   const name = listingName(category, "Category");
   const description = clean(category.description);
+  if (orderableCount === 0) {
+    return {
+      title: `${name} | MTDGC`,
+      description: `${name} at MTDGC, Matrix Digital Goods & Commerce: no listings are open for orders yet. Planned listings are labelled coming soon.`,
+      url: listingCanonical("categories", category.slug),
+    };
+  }
   return {
     title: `${name} | MTDGC`,
-    description: `Shop ${name} at MTDGC, Matrix Digital Goods & Commerce, for Nepal and Australia. ${description || "Each listing shows the options, region and delivery time."}`,
+    description: `Shop ${name} at MTDGC, Matrix Digital Goods & Commerce, for Nepal and Australia. ${description || "Each listing shows the options, region and the details we need from you."}`,
     url: listingCanonical("categories", category.slug),
   };
 }

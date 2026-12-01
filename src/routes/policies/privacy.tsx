@@ -42,7 +42,7 @@ function PrivacyPage() {
         <div className="mt-6 space-y-4 text-sm text-foreground/80">
           <p>
             MTDGC collects only what is needed to fulfil an order: your name, the contact number or email you want us to
-            reply on, and the account details the product requires, such as a player ID or delivery email.
+            reply on, and the account details the product requires, such as a player ID or an email address.
           </p>
           <p>
             If you create an account, we also store your profile details and your order, wishlist and support history so
