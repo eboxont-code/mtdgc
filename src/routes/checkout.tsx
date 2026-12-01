@@ -88,7 +88,7 @@ function Done({ n, title, onEdit, children }: { n: number; title: string; onEdit
     <div className="flex items-start gap-3 rounded-2xl border border-border bg-card/60 p-4">
       <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary font-mono text-xs font-bold text-primary-foreground"><Check className="size-4" /></span>
       <div className="min-w-0 flex-1">
-        <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Step {n} · {title}</p>
+        <p className="font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">Step {n} · {title}</p>
         <div className="mt-1 text-sm text-foreground/85">{children}</div>
       </div>
       <button type="button" onClick={onEdit} className="shrink-0 text-xs text-primary underline-offset-2 hover:underline">Edit</button>
@@ -374,7 +374,7 @@ function CheckoutPage() {
         <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Cart", to: "/cart" }, { label: "Checkout" }]} />
         <div className="flex items-end justify-between gap-3">
           <h1 className="font-display text-[26px] font-semibold md:text-4xl">{placed ? "Order placed" : "Checkout"}</h1>
-          {!placed && <p className="flex items-center gap-1.5 pb-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground"><Lock className="size-3.5 text-primary" />Guest checkout</p>}
+          {!placed && <p className="flex items-center gap-1.5 pb-1 font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground"><Lock className="size-3.5 text-primary" />Guest checkout</p>}
         </div>
 
         {!placed && (
@@ -382,7 +382,7 @@ function CheckoutPage() {
             {STEPS.map((label, i) => (
               <li key={label} aria-current={i === stepIndex ? "step" : undefined} className="min-w-0">
                 <span className={`block h-1 rounded-full ${i <= stepIndex ? "bg-primary" : "bg-secondary"}`} />
-                <span className={`mt-1.5 block truncate font-mono text-[10px] uppercase tracking-[0.1em] ${i === stepIndex ? "text-primary" : "text-muted-foreground"}`}>
+                <span className={`mt-1.5 block truncate font-display text-xs ${i === stepIndex ? "text-primary" : "text-muted-foreground"}`}>
                   {i + 1}. {label}
                 </span>
               </li>

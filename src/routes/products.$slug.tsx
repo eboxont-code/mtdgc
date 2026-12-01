@@ -433,10 +433,10 @@ function ProductPage() {
                           <span className="pr-5 font-mono text-[13px] font-medium leading-tight">{item.name}</span>
                           <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted-foreground">{itemOrderable ? (isGiftCard ? "MTDGC selling price" : "Price") : "Availability"}</span>
                           <span className="font-mono text-sm font-bold text-price">{hidePrices ? PRICE_COMING_SOON : itemOrderable ? formatNpr(item.price_minor) : itemAvailability}</span>
-                          {itemOrderable && !hidePrices && <span className="font-mono text-[10px] text-muted-foreground">{formatAudGuide(item.price_minor)}</span>}
-                          {itemOrderable && was && <span className="font-mono text-[11px] text-muted-foreground line-through">{formatNpr(was)}</span>}
-                          {item.status === "low_stock" && <span className="font-mono text-[10px] uppercase text-warn">Limited</span>}
-                          <span className="font-mono text-[10px] text-muted-foreground">{itemAvailability}</span>
+                          {itemOrderable && !hidePrices && <span className="font-mono text-xs text-muted-foreground">{formatAudGuide(item.price_minor)}</span>}
+                          {itemOrderable && was && <span className="font-mono text-xs text-muted-foreground line-through">{formatNpr(was)}</span>}
+                          {item.status === "low_stock" && <span className="font-mono text-xs uppercase text-warn">Limited</span>}
+                          <span className="font-mono text-xs text-muted-foreground">{itemAvailability}</span>
                         </label>
                       );
                     })}
@@ -553,9 +553,9 @@ function ProductPage() {
         </div>}
         <div className="flex items-center gap-2.5">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[10px] text-muted-foreground">{isGiftCard ? "Face value: " + (variant?.name ?? "Choose a denomination") : variant?.name ?? "Choose an option"}</p>
+            <p className="truncate text-xs text-muted-foreground">{isGiftCard ? "Face value: " + (variant?.name ?? "Choose a denomination") : variant?.name ?? "Choose an option"}</p>
             <p className={`font-mono font-bold leading-tight text-price ${hidePrices ? "text-[13px]" : "text-[15px]"}`}>{hidePrices ? PRICE_COMING_SOON : orderable && variant ? (isGiftCard ? "MTDGC price " : "") + formatNpr(variant.price_minor) : selectedAvailability}</p>
-            {audGuide && <p className="font-mono text-[10px] leading-4 text-muted-foreground">{audGuide}</p>}
+            {audGuide && <p className="font-mono text-xs leading-4 text-muted-foreground">{audGuide}</p>}
           </div>
           {wa && (
             <a href={wa} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp support (opens in a new tab)" className="grid size-11 shrink-0 place-items-center rounded-xl border border-border text-primary">

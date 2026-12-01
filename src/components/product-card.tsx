@@ -59,21 +59,21 @@ export function ProductTile({ product, priority = false, className = "" }: { pro
           )}
         </div>
         <div className="flex flex-1 flex-col px-1.5 pb-1.5 pt-2.5">
-          <h3 className="line-clamp-1 font-display text-[13px] font-medium leading-snug md:text-sm">{product.name}</h3>
-          <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground md:text-xs">{productMeta(product)}</p>
-          {orderable && <p className="mt-0.5 text-[11px] text-primary">Available now</p>}
+          <h3 className="line-clamp-2 min-h-[2.75em] font-display text-[14px] font-medium leading-snug md:text-[15px]">{product.name}</h3>
+          <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{productMeta(product)}</p>
+          {orderable && <p className="mt-0.5 text-xs text-primary">Available now</p>}
           <p className="mt-auto pt-2 font-mono text-[13px] md:text-sm">
             {orderable && price !== null ? (
               <>
                 <span className="text-muted-foreground">{isGiftCardCategory(product.category?.slug) ? "MTDGC price from " : "From "}</span>
                 <span className="font-bold text-price">{formatNpr(deal ? deal.variant.price_minor : price)}</span>
-                {deal && <span className="ml-1.5 text-[11px] text-muted-foreground line-through">{formatNpr(deal.was)}</span>}
+                {deal && <span className="ml-1.5 text-xs text-muted-foreground line-through">{formatNpr(deal.was)}</span>}
               </>
             ) : (
               <span className="text-muted-foreground">{pricesHidden(product) ? PRICE_COMING_SOON : availabilityLabel(product)}</span>
             )}
           </p>
-          <p className="min-h-4 font-mono text-[10px] leading-4 text-muted-foreground">
+          <p className="min-h-4 font-mono text-xs leading-4 text-muted-foreground">
             {orderable && price !== null ? formatAudGuide(deal ? deal.variant.price_minor : price) : "\u00a0"}
           </p>
         </div>

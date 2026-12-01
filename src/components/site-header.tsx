@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Gamepad2, Gift, LayoutGrid, Menu, MessageCircle, MonitorCog, Repeat, Search, ShoppingBag, UserRound, X } from "lucide-react";
+import { Gamepad2, Gift, LayoutGrid, Menu, MessageCircle, MonitorCog, Pause, Play, Repeat, Search, ShoppingBag, UserRound, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Wordmark } from "@/components/brand/wordmark";
@@ -29,18 +29,40 @@ const NOTICES = [
   "Pay by QR code or bank transfer. Delivered after payment is verified.",
 ];
 
+// WCAG 2.2.2: the rotating notice can be paused, pauses on hover or focus, and never rotates with reduced motion.
 function Notices() {
   const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [held, setHeld] = useState(false);
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => { setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (reduced || paused || held) return;
     const timer = window.setInterval(() => setIndex((i) => (i + 1) % NOTICES.length), 5000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [reduced, paused, held]);
   return (
-    <div className="bg-[oklch(0.1_0.01_160)] text-foreground/80">
+    <div
+      className="bg-[oklch(0.1_0.01_160)] text-foreground/80"
+      onMouseEnter={() => setHeld(true)}
+      onMouseLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={() => setHeld(false)}
+    >
       <div className="mx-auto flex h-7 max-w-6xl items-center gap-2 px-4">
         <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary" />
-        <p key={index} className="notice-fade truncate font-mono text-[10px] uppercase tracking-[0.08em]">{NOTICES[index]}</p>
+        <p key={index} className="notice-fade min-w-0 flex-1 truncate font-mono text-[10px] uppercase tracking-[0.08em]">{NOTICES[index]}</p>
+        {!reduced && (
+          <button
+            type="button"
+            aria-pressed={paused}
+            aria-label={paused ? "Play notices" : "Pause notices"}
+            onClick={() => setPaused((value) => !value)}
+            className="grid size-6 shrink-0 place-items-center rounded text-foreground/80 hover:text-foreground"
+          >
+            {paused ? <Play className="size-3" aria-hidden="true" /> : <Pause className="size-3" aria-hidden="true" />}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -88,8 +110,10 @@ export function SiteHeader() {
           <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
             <Menu className="size-5" />
           </Button>
-          <Link to="/" className="mr-auto inline-flex min-h-11 items-center md:mr-0" aria-label="MTDGC, Matrix Digital Goods & Commerce, home">
-            <Wordmark />
+          {/* Accessible name comes from the visible wordmark text, plus "home". Below 400px the decorative glyph is hidden so WhatsApp and the cart fit. */}
+          <Link to="/" className="mr-auto inline-flex min-h-11 items-center md:mr-0 max-[399px]:[&_svg]:hidden">
+            <Wordmark decorative />
+            <span className="sr-only">, home</span>
           </Link>
 
           <HeaderSearch id="header-search-desktop" className="hidden max-w-md flex-1 md:flex" />
@@ -108,11 +132,16 @@ export function SiteHeader() {
           </nav>
 
           {wa && (
-            <Button asChild variant="ghost" size="icon" className="md:ml-auto lg:ml-0">
-              <a href={wa} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp support (opens in a new tab)">
-                <MessageCircle className="size-5" />
-              </a>
-            </Button>
+            <a
+              href={wa}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 min-w-11 shrink-0 flex-col items-center justify-center rounded-md px-1 text-foreground hover:bg-secondary md:ml-auto md:flex-row md:gap-1.5 md:px-2.5 lg:ml-0"
+            >
+              <MessageCircle className="size-5" aria-hidden="true" />
+              <span className="text-[11px] font-medium leading-none md:font-display md:text-sm">WhatsApp</span>
+              <span className="sr-only"> support (opens in a new tab)</span>
+            </a>
           )}
           <Button asChild variant="ghost" size="icon" className="hidden md:inline-flex" aria-label="Your account">
             <Link to="/account"><UserRound className="size-5" /></Link>

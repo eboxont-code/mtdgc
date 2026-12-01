@@ -202,8 +202,9 @@ main .bg-card, main .bg-panel { background: var(--glass-bg); border-color: var(-
   .future-card, .category-tile, button, a { transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease; }
   .future-card:hover, .future-card:focus-within, .category-tile:hover { transform: translateY(-2px); }
   .future-card:active, .category-tile:active, button:active { transform: translateY(-2px); }
-  [data-scroll-reveal].reveal-pending { opacity: 0.4; transform: translateY(12px); }
-  [data-scroll-reveal] { transition: opacity 550ms ease, transform 550ms ease; }
+  /* Movement only: dimming pending tiles made their text fail contrast until scrolled into view. */
+  [data-scroll-reveal].reveal-pending { transform: translateY(12px); }
+  [data-scroll-reveal] { transition: transform 550ms ease; }
 }
 @keyframes grid-drift { to { background-position: 40px 40px; } }
 
