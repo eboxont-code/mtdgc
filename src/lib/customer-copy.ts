@@ -4,13 +4,14 @@
  * - No email is sent by the site (there is no mailer). Do not promise email.
  * - Live listings carry no numeric delivery time. Do not point at one.
  * - The order page shows status, items and total, and takes the payment upload. It does not show codes.
+ * - How a gift card code reaches the customer is not defined in the product. Do not name a channel.
  * - NPR by QR code or bank transfer is the only payment that works. PayID (AUD) is coming soon.
  */
 export const DELIVERY_TIMING =
   "Delivery follows payment verification. If it is taking longer than expected, contact support with your order number.";
 
 export const DELIVERY_RESULT =
-  "Top-ups are credited to the player or account ID on your order. For a gift card, our team gets the code to you using the contact details on your order. Your order page shows when the order is marked delivered.";
+  "Top-ups are credited to the player or account ID on your order. Gift cards are delivered after payment is verified. Your order page shows when the order is marked delivered. Contact support with your order number if you need help.";
 
 export const PAYMENT_STEPS =
   "Place the order on this site. The order confirmation screen shows the QR code or bank details for the NPR total. Pay that amount, then upload your payment screenshot and transaction reference on your order page. Our team verifies the payment before delivery.";

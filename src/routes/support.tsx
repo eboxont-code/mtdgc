@@ -45,8 +45,7 @@ export const Route = createFileRoute("/support")({
 const DRAFT_KEY = "mtdgc-support-draft";
 
 const SUPPORT_ANSWERS = [
-  ["My key does not activate", "Check the activation steps and supported region on the listing. Send support the error message and your order number. Any replacement is subject to the replacement period shown on that listing."],
-  ["My subscription stopped working", "Check the plan and activation instructions on the listing, then send support your order number and the problem. Coverage follows the listing's replacement period; changes made to a shared plan are not covered."],
+  ["My top-up or code does not work", "Check the region and the details on your order. Send support your order number and any error message. Replacements and refunds follow our refund policy."],
   ["My delivery is delayed", "Delivery follows payment verification. Payment checks or supplier downtime can cause delays. If it is taking longer than expected, contact support with your order number."],
   ["When will a refund arrive?", "Contact support to check the refund status. We do not promise a fixed refund time. If we cannot deliver, a full refund applies; other requests follow the refund policy and listing terms."],
   ["Which details do you need?", "Send your order number and a description of the problem. Include the details the listing asked for, such as your player ID. Never send passwords, OTPs or payment PINs."],

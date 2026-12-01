@@ -64,7 +64,7 @@ function DeliveryPage() {
           <section><h2 className="font-display text-lg font-medium text-foreground">Software</h2><p className="mt-2">No software listings are open for orders yet. Each listing will state how its key or account details are delivered before it opens.</p></section>
           <section><h2 className="font-display text-lg font-medium text-foreground">Subscriptions</h2><p className="mt-2">No subscriptions are open for orders yet. Each listing will state how its account details are delivered before it opens.</p></section>
           <section><h2 className="font-display text-lg font-medium text-foreground">Deals</h2><p className="mt-2">The delivery method on each included product listing applies. A sale does not change those delivery instructions.</p></section>
-          <section><h2 className="font-display text-lg font-medium text-foreground">Gift cards</h2><p className="mt-2">After payment is verified, our team gets the code to you using the contact details on your order. Check that the region on the listing matches your store account.</p></section>
+          <section><h2 className="font-display text-lg font-medium text-foreground">Gift cards</h2><p className="mt-2">Gift cards are delivered after payment is verified. Your order page shows when the order is marked delivered. Check that the region on the listing matches your store account.</p></section>
           <section><h2 className="font-display text-lg font-medium text-foreground">Game top-ups</h2><p className="mt-2">Top-ups are credited using the player details supplied with your order. Check your player ID, zone or server carefully before submitting.</p></section>
         </div>
       </main>

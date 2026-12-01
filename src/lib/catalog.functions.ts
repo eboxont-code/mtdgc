@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
 import { catalogFixtureEnabled, fixtureCatalog, fixtureCategory, fixtureProduct } from "@/lib/catalog-fixture";
+import { publicDeliveryMethod } from "@/lib/format";
 import { pricesHidden } from "@/lib/price-visibility";
 import { orderableOnly } from "@/lib/storefront-lists";
 
@@ -37,8 +38,6 @@ export type CatalogProduct = {
   badges: string[];
   status: Database["public"]["Enums"]["product_status"];
   image_url: string | null;
-  seo_title: string;
-  seo_description: string;
   featured_rank: number | null;
   created_at: string;
   category: { slug: string; name: string } | null;
@@ -81,7 +80,7 @@ function publicClient() {
 }
 
 const PRODUCT_SELECT =
-  "id, slug, name, brand, summary, description, platform, region, currency, delivery_method, delivery_time, requirements, redemption_instructions, refund_eligibility, tags, badges, status, image_url, seo_title, seo_description, featured_rank, created_at, categories(slug, name), product_variants(id, sku, name, price_minor, currency, stock_quantity, status, is_default, sort_order)";
+  "id, slug, name, brand, summary, description, platform, region, currency, delivery_method, delivery_time, requirements, redemption_instructions, refund_eligibility, tags, badges, status, image_url, featured_rank, created_at, categories(slug, name), product_variants(id, sku, name, price_minor, currency, stock_quantity, status, is_default, sort_order)";
 
 type RawProduct = Record<string, unknown> & {
   categories?: { slug: string; name: string } | null;
@@ -98,6 +97,8 @@ function shape(row: RawProduct): CatalogProduct {
   const hidden = pricesHidden(base);
   return {
     ...base,
+    // Stored wording can promise email delivery the site does not send; only the display-safe form is published.
+    delivery_method: publicDeliveryMethod(base.delivery_method),
     requirements,
     category: categories ?? null,
     variants: hidden

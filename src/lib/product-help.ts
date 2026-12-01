@@ -37,7 +37,7 @@ export function productFaqs(product: CatalogProduct): Array<{ q: string; a: stri
     },
     {
       q: `How is ${product.name} delivered?`,
-      a: `${publicDeliveryMethod(product.delivery_method)}. Expected time: ${publicDeliveryTime(product.delivery_time)}.`,
+      a: `${publicDeliveryMethod(product.delivery_method)}. ${publicDeliveryTime(product.delivery_time)}.`,
     },
   ];
 }

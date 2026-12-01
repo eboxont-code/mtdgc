@@ -38,7 +38,7 @@ export function publicDeliveryMethod(value: string | null | undefined): string {
     return "Digital delivery after payment is verified";
   }
   // The site sends no email yet, so stored email-delivery wording is not shown as a promise.
-  if (/e-?mail/i.test(trimmed)) return "Digital code, given to you by our team after payment is verified";
+  if (/e-?mail/i.test(trimmed)) return "Digital code, after payment is verified";
   return trimmed;
 }
 
@@ -132,7 +132,7 @@ export const ORDER_STEPS: Array<{ title: string; body: string; statuses: string[
   { title: "Payment received", body: "Your payment confirmation is in. Delivery waits until the payment is verified.", statuses: ["payment_submitted", "paid"] },
   { title: "Verified", body: "Payment is verified. Your order moves on to delivery.", statuses: ["verified"] },
   { title: "Processing", body: "Your order is being prepared for delivery.", statuses: ["processing"] },
-  { title: "Delivered", body: "Your order is marked delivered. Check the account you gave us for the top-up, or the code our team gave you.", statuses: ["delivered", "fulfilled", "completed"] },
+  { title: "Delivered", body: "Your order is marked delivered. For a top-up, check the account you gave us. Contact support with your order number if you need help.", statuses: ["delivered", "fulfilled", "completed"] },
 ];
 
 export const ORDER_NOTICE: Record<string, string> = {

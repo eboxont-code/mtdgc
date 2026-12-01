@@ -25,15 +25,15 @@ const FAQS: [string, string][] = [
   ],
   [
     "How do I receive what I ordered?",
-    `${DELIVERY_RESULT} Contact support with your order number if anything is missing.`,
+    DELIVERY_RESULT,
   ],
   [
-    "Does my subscription renew automatically?",
-    "Check the renewal terms on the listing. To continue a plan, review the available options and place another order when needed. Do not assume a renewal or recurring charge unless the listing states it.",
+    "Can I order a subscription or software?",
+    "Not yet. Subscription and software listings are labelled coming soon and cannot be ordered, so nothing renews or charges you.",
   ],
   [
-    "What if my key does not activate?",
-    "Check the listing's activation steps and supported region. Send support your order number and the error message. Any replacement follows the replacement period shown on that listing.",
+    "What if a delivered top-up or code does not work?",
+    "Check the region and the details on your order, then contact support with your order number and any error message. Replacements and refunds follow our refund policy.",
   ],
   [
     "Why does region matter for gift cards?",

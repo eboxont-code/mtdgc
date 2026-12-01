@@ -36,8 +36,6 @@ function product(partial: Pick<CatalogProduct, "slug" | "name" | "brand" | "summ
     badges: [],
     status: partial.status,
     image_url: null,
-    seo_title: partial.name,
-    seo_description: partial.summary,
     featured_rank: 1,
     created_at: "2026-01-01T00:00:00.000Z",
     category: partial.category ? { slug: partial.category.slug, name: partial.category.name } : null,

@@ -5,6 +5,7 @@ import { describe, test } from "node:test";
 import { BRAND_DESCRIPTION, BRAND_FULL_NAME, BRAND_NAME, RESELLER_NOTICE } from "./brand";
 import { formatAudGuide, NPR_PER_AUD_GUIDE, publicDeliveryMethod, publicDeliveryTime } from "./format";
 import { LANDINGS } from "./landings";
+import { DELIVERY_RESULT } from "./customer-copy";
 import { reviewStructuredData } from "./reviews";
 
 const BANNED = /emerging|startup|small-scale|recently established|request to buy|by hand|official partner|authorised partner|authorized partner|backed by|last updated \d/i;
@@ -81,6 +82,9 @@ const FALSE_CLAIMS: Array<[RegExp, string]> = [
   [/every product MTDGC currently sells/i, "the catalog is not every product sold"],
   [/as they happen|Follow every order/i, "tracking shows status only"],
   [/"Nepali"/, "there is no Nepali interface"],
+  [/gets the code to you|given to you by our team|code our team gave|team (?:sends|gives) (?:you )?the code/i, "how a code is handed over is not defined"],
+  [/replacement period shown on (?:that|the|this) listing|listing's replacement period/i, "live listings have no replacement period (refund policy wording is step 7)"],
+  [/Expected time:/, "listings have no published delivery time"],
 ];
 
 function customerSources(dir = new URL("../", import.meta.url)): string[] {
@@ -114,7 +118,16 @@ describe("customer copy matches what the site does", () => {
   });
 
   test("stored email delivery wording is not shown as a promise", () => {
-    assert.doesNotMatch(publicDeliveryMethod("Digital code sent to your delivery email"), /e-?mail/i);
+    assert.equal(publicDeliveryMethod("Digital code sent to your delivery email"), "Digital code, after payment is verified");
+    assert.equal(publicDeliveryMethod("Manual digital fulfilment"), "Digital delivery after payment is verified");
+    assert.equal(publicDeliveryMethod(""), "Digital delivery after payment is verified");
     assert.equal(publicDeliveryMethod("Direct top-up to player ID"), "Direct top-up to player ID");
+  });
+});
+
+describe("delivery copy names no channel", () => {
+  test("DELIVERY_RESULT promises no email, hand-over channel, code reveal or time", () => {
+    assert.doesNotMatch(DELIVERY_RESULT, /e-?mail|our team (?:gets|gives|sends)|contact details|reveal|shows? (?:the|your) code|minute|hour|day/i);
+    assert.match(DELIVERY_RESULT, /marked delivered/);
   });
 });

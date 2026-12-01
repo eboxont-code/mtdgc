@@ -7,7 +7,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SITE_URL } from "@/lib/format";
 import { breadcrumbLd, pageLd, canonicalLinks } from "@/lib/seo";
-import { AUD_PAYMENT_NOTE, DELIVERY_RESULT, DELIVERY_TIMING, PAYMENT_STEPS } from "@/lib/customer-copy";
+import { AUD_PAYMENT_NOTE, DELIVERY_RESULT, PAYMENT_STEPS } from "@/lib/customer-copy";
 
 export const Route = createFileRoute("/how-it-works")({
   head: () => ({
@@ -43,7 +43,7 @@ const STEPS: Array<[string, string, LucideIcon]> = [
   ["Add your details", "Each listing shows what it needs: for example a player ID and in-game name, a user ID and zone ID, or an email address. We check these before fulfilling.", UserRound],
   ["Place your order at checkout", "Checkout takes three short steps on this site. When you place the order you get an order number to keep.", ShoppingBag],
   ["Pay and upload your confirmation", "The order confirmation screen shows the QR code or bank details for the NPR total. Pay that amount, then upload your payment confirmation on your order page.", Upload],
-  ["Receive your item", `After payment is verified. ${DELIVERY_RESULT}`, PackageCheck],
+  ["Receive your item", DELIVERY_RESULT, PackageCheck],
 ];
 
 function HowItWorksPage() {
@@ -78,7 +78,7 @@ function HowItWorksPage() {
         <section className="mt-12" aria-labelledby="delivery-times">
           <h2 id="delivery-times" className="font-display text-lg font-medium">Delivery</h2>
           <p className="mt-2 text-sm text-foreground/80">
-            {DELIVERY_RESULT} {DELIVERY_TIMING}
+            {DELIVERY_RESULT}
           </p>
           <p className="mt-3 text-sm">
             <Link to="/policies/delivery" className="text-primary">Read the delivery policy</Link>
