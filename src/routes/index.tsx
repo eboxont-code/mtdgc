@@ -153,9 +153,10 @@ function Index() {
       <main id="main-content" tabIndex={-1} className="focus:outline-none pb-16">
         <div className="mx-auto max-w-6xl px-4 pt-3 md:pt-6">
           <header>
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-primary">{BRAND_FULL_NAME}</p>
-            <h1 className="mt-1 font-display text-[1.75rem] font-semibold leading-none tracking-tight md:text-4xl">{BRAND_NAME}</h1>
-            <p className="mt-2 max-w-[40ch] text-sm leading-snug text-foreground/85">{BRAND_TAGLINE} Prices in NPR, with an Australian dollar guide.</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-primary">{BRAND_NAME} · {BRAND_FULL_NAME}</p>
+            {/* The H1 is the offer, from the existing tagline; the brand stays in the line above and the header wordmark. */}
+            <h1 className="mt-1.5 font-display text-[22px] font-semibold leading-[1.15] tracking-tight md:text-4xl">{BRAND_TAGLINE.replace(/\.$/, "")}</h1>
+            <p className="mt-2 max-w-[40ch] text-sm leading-snug text-foreground/85">Prices in NPR, with an Australian dollar guide.</p>
           </header>
           <nav aria-label="Popular guides" className="mt-3 flex gap-2 overflow-x-auto pb-1">
             {guides.map((landing) => (
@@ -172,8 +173,13 @@ function Index() {
               {promoB && <PromoTile title={promoB.name} body={promoB.description || `Browse ${promoB.name.toLowerCase()} priced in NPR.`} products={inCategory(promoB.slug)} category={promoB.slug} />}
             </div>
           </div>
+        </div>
 
-          <div className="mt-4 md:mt-2">
+        {/* Real trust, before the shelves: verified-then-delivered, NPR with an A$ guide, order tracking, WhatsApp help, how you pay. */}
+        <TrustBand className="pt-4 md:pt-6" />
+
+        <div className="mx-auto max-w-6xl px-4">
+          <div className="mt-4 md:mt-6">
             <CategoryRail categories={rankedCategories} />
           </div>
         </div>
@@ -212,8 +218,6 @@ function Index() {
             </Link>
           </p>
         )}
-
-        <TrustBand />
 
         <section className="mx-auto max-w-6xl px-4 py-7">
           <h2 className="mb-5 font-display text-[17px] font-medium md:text-2xl">How it works</h2>

@@ -9,18 +9,18 @@ const POINTS = [
   { icon: MessageCircle, title: "Support on WhatsApp", body: "Orders are placed on the site. Message the team if you need help." },
 ];
 
-export function TrustBand() {
+export function TrustBand({ className = "pt-10 md:pt-14" }: { className?: string }) {
   return (
-    <section aria-labelledby="trust-heading" className="mx-auto max-w-6xl px-4 pt-10 md:pt-14">
+    <section aria-labelledby="trust-heading" className={`mx-auto max-w-6xl px-4 ${className}`}>
       <h2 id="trust-heading" className="sr-only">Why order from MTDGC</h2>
       <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3">
         {POINTS.map(({ icon: Icon, title, body }) => (
-          <li key={title} className="rounded-2xl border border-border bg-card p-3.5 md:p-5">
-            <span className="grid size-9 place-items-center rounded-xl border border-primary/30 bg-primary/10 text-primary">
-              <Icon className="size-[18px]" aria-hidden="true" />
+          <li key={title} className="rounded-2xl border border-border bg-card p-3 md:p-5">
+            <span className="grid size-8 place-items-center rounded-xl border border-primary/30 bg-primary/10 text-primary md:size-9">
+              <Icon className="size-4 md:size-[18px]" aria-hidden="true" />
             </span>
-            <p className="mt-3 font-display text-[13px] font-semibold leading-snug md:text-[15px]">{title}</p>
-            <p className="mt-1 text-[11.5px] leading-snug text-muted-foreground md:text-[13px]">{body}</p>
+            <p className="mt-2 font-display text-[13px] font-semibold leading-snug md:mt-3 md:text-[15px]">{title}</p>
+            <p className="mt-1 text-xs leading-snug text-muted-foreground md:text-[13px]">{body}</p>
           </li>
         ))}
       </ul>

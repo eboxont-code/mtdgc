@@ -368,6 +368,8 @@ function ProductPage() {
               {!isPlan && product.platform && <li className="rounded-full border border-border bg-card px-2.5 py-1 text-[11px]">{product.platform}</li>}
             </ul>
             {regionText && <div className="mt-4"><ProductRegionNotice region={regionText} /></div>}
+            {/* Phones: purchase details sit in the page, not in the sticky bar. */}
+            {purchaseDetailsBlock && <div className="mt-4 md:hidden">{purchaseDetailsBlock}</div>}
             {isPlan && (deliveryMethod || deliveryTime) && (
               <dl className="mt-4 space-y-2 text-sm">
                 {deliveryMethod && <div className="grid grid-cols-1 gap-1 sm:grid-cols-2"><dt className="text-muted-foreground">You receive</dt><dd>{deliveryMethod}</dd></div>}
@@ -544,13 +546,8 @@ function ProductPage() {
         )}
       </main>
 
-      {/* Sticky buy bar on phones */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-xl md:hidden">
-        {(purchaseDetailsBlock || regionText) && <div className="mb-3 max-h-[25vh] space-y-2 overflow-y-auto">
-          {purchaseDetailsBlock}
-          <ProductRegionNotice region={regionText} />
-          {isTopup(product.category?.slug) && <TopupWarning fields={safeRequirements} />}
-        </div>}
+      {/* Sticky buy bar on phones: one row. Region notice, details and top-up warning are shown in the page above. */}
+      <div data-buy-bar className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-xl md:hidden">
         <div className="flex items-center gap-2.5">
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs text-muted-foreground">{isGiftCard ? "Face value: " + (variant?.name ?? "Choose a denomination") : variant?.name ?? "Choose an option"}</p>

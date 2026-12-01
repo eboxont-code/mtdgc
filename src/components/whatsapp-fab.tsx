@@ -13,14 +13,17 @@ export function WhatsAppFab() {
     return () => window.clearTimeout(timer);
   }, []);
   const href = whatsappLink(SUPPORT_MESSAGE);
-  if (!href || pathname === "/checkout" || pathname.startsWith("/products/") || pathname.startsWith("/admin")) return null;
+  if (!href || pathname === "/checkout" || pathname.startsWith("/admin")) return null;
+  // Product pages: sit above the one-row sticky buy bar on phones so it never covers Buy now.
+  const onProduct = pathname.startsWith("/products/") && pathname.length > "/products/".length;
+  const bottom = onProduct ? "bottom-[calc(88px+env(safe-area-inset-bottom))]" : "bottom-[calc(84px+env(safe-area-inset-bottom))]";
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="WhatsApp support (opens in a new tab)"
-      className="fixed bottom-[calc(84px+env(safe-area-inset-bottom))] right-3 z-40 inline-flex h-12 items-center gap-2 rounded-full border border-primary/40 bg-card/95 px-3.5 text-primary shadow-lg shadow-black/50 backdrop-blur transition-all hover:border-primary md:bottom-6 md:right-6"
+      className={`fixed ${bottom} right-3 z-40 inline-flex h-12 items-center gap-2 rounded-full border border-primary/40 bg-card/95 px-3.5 text-primary shadow-lg shadow-black/50 backdrop-blur transition-all hover:border-primary md:bottom-6 md:right-6`}
     >
       <MessageCircle className="size-5 shrink-0" aria-hidden="true" />
       <span className={`overflow-hidden whitespace-nowrap font-display text-sm font-medium transition-all duration-300 ${expanded ? "max-w-24" : "max-w-0"}`}>Support</span>
