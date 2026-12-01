@@ -11,11 +11,11 @@ export const Route = createFileRoute("/policies/refunds")({
   head: () => ({
     meta: [
       { title: "Refund policy for digital orders | MTDGC" },
-      { name: "description", content: "When MTDGC refunds a digital order, how replacement periods on each listing work, and when a key, code or top-up can no longer be reversed." },
+      { name: "description", content: "When MTDGC returns a payment for a digital order, and when a delivered gift card code or credited top-up can no longer be reversed." },
       { property: "og:title", content: "Refund policy for digital orders | MTDGC" },
-      { property: "og:description", content: "When MTDGC refunds a digital order, how replacement periods on each listing work, and when a key, code or top-up can no longer be reversed." },
+      { property: "og:description", content: "When MTDGC returns a payment for a digital order, and when a delivered gift card code or credited top-up can no longer be reversed." },
       { name: "twitter:title", content: "Refund policy for digital orders | MTDGC"  },
-      { name: "twitter:description", content: "When MTDGC refunds a digital order, how replacement periods on each listing work, and when a key, code or top-up can no longer be reversed."  },
+      { name: "twitter:description", content: "When MTDGC returns a payment for a digital order, and when a delivered gift card code or credited top-up can no longer be reversed."  },
       { property: "og:url", content: `${SITE_URL}/policies/refunds` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/policies/refunds")({
     ],
     links: canonicalLinks(`${SITE_URL}/policies/refunds`),
     scripts: [
-      pageLd("WebPage", "MTDGC Refund policy", "/policies/refunds", "Full refunds when MTDGC cannot deliver, software key reveal limits, listing-specific subscription replacement periods, gift card code limits and credited top-up restrictions."),
+      pageLd("WebPage", "MTDGC Refund policy", "/policies/refunds", "Full refunds when MTDGC cannot deliver, wrong items, gift card code limits and credited top-up restrictions."),
       breadcrumbLd([{ name: "Home", path: "/" }, { name: "Refund policy", path: "/policies/refunds" }]),
     ],
   }),
@@ -38,7 +38,9 @@ function RefundsPage() {
       <SiteHeader />
       <main id="main-content" tabIndex={-1} className="focus:outline-none mx-auto max-w-3xl px-4 pb-16 pt-6">
         <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Refund policy" }]} />
-        <PageHero eyebrow="MTDGC · Matrix Digital Goods & Commerce" title="Refund policy" intro="When a payment is returned, and when a delivered code or top-up cannot be reversed." />
+        <PageHero eyebrow="MTDGC · Matrix Digital Goods & Commerce" title="Refund policy" intro="When a payment is returned, and when a delivered code or top-up cannot be reversed.">
+          <p className="mt-2 text-xs text-muted-foreground">Last updated 1 December 2026</p>
+        </PageHero>
         <div className="mt-6 space-y-4 text-sm text-foreground/80">
           <section aria-labelledby="refund-undelivered"><h2 id="refund-undelivered" className="font-display text-lg font-medium text-foreground">Undelivered orders</h2><p className="mt-2">
             If you need to cancel, tell us before delivery starts and we will cancel the order and return any payment already made.
@@ -59,9 +61,9 @@ function RefundsPage() {
           </p>
         </div>
         <div className="mt-8 space-y-6 text-sm text-foreground/80">
-          <section><h2 className="font-display text-lg font-medium text-foreground">Software</h2><p className="mt-2">Software keys are refundable until the key is revealed on your order page. After that, activation problems are handled under the replacement period stated on the listing. Contact support with your order number and the error you see; no additional replacement period is promised here.</p></section>
-          <section><h2 className="font-display text-lg font-medium text-foreground">Subscriptions</h2><p className="mt-2">Subscription problems follow the replacement period stated on the listing. Changes you make to a shared plan are not covered. If no replacement period is stated, contact support for clarification before ordering.</p></section>
-          <section><h2 className="font-display text-lg font-medium text-foreground">Deals</h2><p className="mt-2">The refund and replacement terms of each included product apply. We refund in full when we cannot deliver your order.</p></section>
+          <section><h2 className="font-display text-lg font-medium text-foreground">Software</h2><p className="mt-2">No software listings are open for orders yet. If you have a question about a software listing, contact support before ordering.</p></section>
+          <section><h2 className="font-display text-lg font-medium text-foreground">Subscriptions</h2><p className="mt-2">No subscriptions are open for orders yet. If you have a question about a subscription listing, contact support before ordering.</p></section>
+          <section><h2 className="font-display text-lg font-medium text-foreground">Deals</h2><p className="mt-2">Each product in a deal follows this refund policy. We refund in full when we cannot deliver your order.</p></section>
           <section><h2 className="font-display text-lg font-medium text-foreground">Gift cards</h2><p className="mt-2">A gift card cannot be refunded after its code is revealed. Check the listing region against your account before ordering.</p></section>
           <section><h2 className="font-display text-lg font-medium text-foreground">Game top-ups</h2><p className="mt-2">Top-ups cannot be reversed after they are credited. A top-up delivered to the incorrect player details you supplied cannot be recovered.</p></section>
         </div>

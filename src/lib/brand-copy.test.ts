@@ -30,10 +30,57 @@ describe("brand copy", () => {
       "src/routes/policies/privacy.tsx",
       "src/routes/policies/refunds.tsx",
     ];
+    // Only policy pages edited on 1 December 2026 carry that date; nothing else is stamped.
+    const dated = new Set(["src/routes/policies/terms.tsx", "src/routes/policies/privacy.tsx", "src/routes/policies/refunds.tsx"]);
     for (const file of files) {
-      const source = readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
+      const raw = readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
+      const source = dated.has(file) ? raw.replaceAll("Last updated 1 December 2026", "") : raw;
       assert.equal(BANNED.test(source), false, file);
+      assert.equal(/last updated/i.test(source), false, file);
     }
+  });
+});
+
+describe("policy and customer copy stays true", () => {
+  const files = [
+    "src/routes/policies/terms.tsx",
+    "src/routes/policies/privacy.tsx",
+    "src/routes/policies/refunds.tsx",
+    "src/routes/policies/delivery.tsx",
+    "src/routes/policies/index.tsx",
+    "src/routes/faq.tsx",
+    "src/routes/support.tsx",
+    "src/routes/how-it-works.tsx",
+    "src/routes/track-order.tsx",
+    "src/routes/categories.$slug.tsx",
+    "src/lib/customer-copy.ts",
+    "src/lib/landings.ts",
+  ];
+  const read = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
+
+  test("no listing replacement period is promised", () => {
+    for (const file of files) {
+      const source = read(file);
+      assert.equal(/replacement period/i.test(source), false, file);
+      assert.equal(/listing terms/i.test(source), false, file);
+    }
+  });
+
+  test("codes and keys are not said to arrive by email or on the order page", () => {
+    const claim = /(codes?|keys?)[^.]{0,60}\b(emailed|by email|via email|to your (email|inbox))\b|\b(email|emailed|mail) (you )?(the |your )?(codes?|keys?)\b|revealed on your order page|(code|key)s? (is|are) shown on (your|the) order page/i;
+    for (const file of files) assert.equal(claim.test(read(file)), false, file);
+  });
+
+  test("terms do not present software or subscriptions as on sale, and keep NPR with an A$ guide", () => {
+    const terms = read("src/routes/policies/terms.tsx");
+    assert.equal(/order software, subscriptions/i.test(terms), false);
+    assert.match(terms, /cannot be\s+ordered yet/);
+    assert.match(terms, /A\$\) amount shown on a listing is a guide only/);
+  });
+
+  test("the policies index lists the four policy pages", () => {
+    const index = read("src/routes/policies/index.tsx");
+    for (const path of ["/policies/terms", "/policies/privacy", "/policies/refunds", "/policies/delivery"]) assert.ok(index.includes(`"${path}"`), path);
   });
 });
 

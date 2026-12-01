@@ -47,7 +47,7 @@ const DRAFT_KEY = "mtdgc-support-draft";
 const SUPPORT_ANSWERS = [
   ["My top-up or code does not work", "Check the region and the details on your order. Send support your order number and any error message. Replacements and refunds follow our refund policy."],
   ["My delivery is delayed", "Delivery follows payment verification. Payment checks or supplier downtime can cause delays. If it is taking longer than expected, contact support with your order number."],
-  ["When will a refund arrive?", "Contact support to check the refund status. We do not promise a fixed refund time. If we cannot deliver, a full refund applies; other requests follow the refund policy and listing terms."],
+  ["When will a refund arrive?", "Contact support to check the refund status. We do not promise a fixed refund time. If we cannot deliver, a full refund applies; other requests follow the refund policy."],
   ["Which details do you need?", "Send your order number and a description of the problem. Include the details the listing asked for, such as your player ID. Never send passwords, OTPs or payment PINs."],
   ["How do I pay and upload a screenshot?", "Place your order on the site. Use the QR or bank details shown when you place the order, then upload the payment screenshot and transaction reference on your order page. If no payment details are shown, do not pay yet; contact support with your order number. Delivery follows payment verification."],
   ["Where can I find my order number?", "Your order number is on the confirmation page and, for signed-in orders, in Your orders. Tracking also requires the contact details used for the order; the order number alone does not reveal it."],

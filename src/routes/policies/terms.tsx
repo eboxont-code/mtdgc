@@ -11,11 +11,11 @@ export const Route = createFileRoute("/policies/terms")({
   head: () => ({
     meta: [
       { title: "Terms of service | MTDGC" },
-      { name: "description", content: "The terms that apply when you order software, subscriptions, gift cards or game top-ups from MTDGC, including payment checks, delivery and your responsibilities." },
+      { name: "description", content: "The terms that apply when you order game top-ups and gift cards from MTDGC, including NPR pricing, payment checks, delivery and your responsibilities." },
       { property: "og:title", content: "Terms of service | MTDGC" },
-      { property: "og:description", content: "The terms that apply when you order software, subscriptions, gift cards or game top-ups from MTDGC, including payment checks, delivery and your responsibilities." },
+      { property: "og:description", content: "The terms that apply when you order game top-ups and gift cards from MTDGC, including NPR pricing, payment checks, delivery and your responsibilities." },
       { name: "twitter:title", content: "Terms of service | MTDGC"  },
-      { name: "twitter:description", content: "The terms that apply when you order software, subscriptions, gift cards or game top-ups from MTDGC, including payment checks, delivery and your responsibilities."  },
+      { name: "twitter:description", content: "The terms that apply when you order game top-ups and gift cards from MTDGC, including NPR pricing, payment checks, delivery and your responsibilities."  },
       { property: "og:url", content: `${SITE_URL}/policies/terms` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -38,16 +38,21 @@ function TermsPage() {
       <SiteHeader />
       <main id="main-content" tabIndex={-1} className="focus:outline-none mx-auto max-w-3xl px-4 pb-16 pt-6">
         <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Terms of service" }]} />
-        <PageHero eyebrow="MTDGC · Matrix Digital Goods & Commerce" title="Terms of service" intro="The terms for ordering game top-ups, gift cards and subscriptions from MTDGC." />
+        <PageHero eyebrow="MTDGC · Matrix Digital Goods & Commerce" title="Terms of service" intro="The terms for ordering game top-ups and gift cards from MTDGC.">
+          <p className="mt-2 text-xs text-muted-foreground">Last updated 1 December 2026</p>
+        </PageHero>
         <div className="mt-6 space-y-4 text-sm text-foreground/80">
           <p>
-            MTDGC (Matrix Digital Goods & Commerce) sells digital products to customers in Nepal and Australia.
-            You place your order on this website and receive an order number. The order is confirmed once the product
+            MTDGC (Matrix Digital Goods & Commerce) sells game top-ups and gift cards to customers in Nepal and
+            Australia. Other listings, such as software and subscriptions, are labelled coming soon and cannot be
+            ordered yet. You place your order on this website and receive an order number. The order is confirmed once the product
             can be delivered and your payment has been verified. Delivery then follows; we do not publish a fixed delivery time.
           </p>
           <p>
-            Prices are shown in Nepalese rupees and can change as supplier pricing changes. The price we confirm with
-            you at the time of ordering is the price that applies to that order.
+            Products you can order are priced in Nepalese rupees (NPR), and you pay the NPR total by QR code or bank
+            transfer. The Australian dollar (A$) amount shown on a listing is a guide only. PayID (AUD) is coming soon.
+            Prices can change as supplier pricing changes. The price shown when you place your order is the price that
+            applies to that order.
           </p>
           <p>
             You are responsible for the accuracy of the account details you give us, including player IDs, zone or

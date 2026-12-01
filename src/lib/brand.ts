@@ -9,7 +9,7 @@ export const BRAND_DESCRIPTION =
   "MTDGC (Matrix Digital Goods & Commerce) sells game top-ups and gift cards online for Nepal and Australia. Prices are in NPR, with an Australian dollar guide. You order on this site and receive your item after payment is verified. Other listings are labelled coming soon until they open for orders.";
 
 export const RESELLER_NOTICE =
-  "Brand names and logos appear only to identify the product being sold. Trademarks belong to their owners. MTDGC is an independent reseller.";
+  "Brand names and logos appear only to identify the product being sold. Trademarks belong to their owners. MTDGC is an independent reseller and is not affiliated with or endorsed by these brands.";
 
 export const LOGO_ALT = "MTDGC logo, Matrix Digital Goods & Commerce";
 
