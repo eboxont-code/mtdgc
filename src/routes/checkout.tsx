@@ -68,6 +68,33 @@ type CheckoutLine = Pick<CartLine, "sku" | "productName" | "variantName" | "pric
 
 const CONTACT_KEY = "mtdgc-checkout-contact";
 
+// Declared at module scope so React keeps the same component type between renders.
+// Declaring these inside CheckoutPage remounted every step on each keystroke, dropping input focus.
+function Panel({ n, title, children, id }: { n: number; title: string; children: React.ReactNode; id: string }) {
+  return (
+    <section aria-labelledby={id} className="rounded-2xl border border-border bg-card p-4 md:p-5">
+      <h2 id={id} className="flex items-center gap-2.5 font-display text-[16px] font-semibold md:text-lg">
+        <span className="grid size-7 shrink-0 place-items-center rounded-full border border-primary/50 bg-primary/10 font-mono text-xs font-bold text-primary">{n}</span>
+        {title}
+      </h2>
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+function Done({ n, title, onEdit, children }: { n: number; title: string; onEdit: () => void; children: React.ReactNode }) {
+  return (
+    <div className="flex items-start gap-3 rounded-2xl border border-border bg-card/60 p-4">
+      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary font-mono text-xs font-bold text-primary-foreground"><Check className="size-4" /></span>
+      <div className="min-w-0 flex-1">
+        <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Step {n} · {title}</p>
+        <div className="mt-1 text-sm text-foreground/85">{children}</div>
+      </div>
+      <button type="button" onClick={onEdit} className="shrink-0 text-xs text-primary underline-offset-2 hover:underline">Edit</button>
+    </div>
+  );
+}
+
 function CheckoutPage() {
   const { lines, subtotalMinor, updateFields, updateSnapshot, clear, hydrated } = useCart();
   const [step, setStep] = useState(0);
@@ -265,27 +292,6 @@ function CheckoutPage() {
   const provider = enabledProviders(currency)[0];
   const methodList = currency === "NPR" ? enabledProviders("NPR") : providersFor(currency);
   const stepIndex = Math.min(step, 2);
-
-  const Panel = ({ n, title, children, id }: { n: number; title: string; children: React.ReactNode; id: string }) => (
-    <section aria-labelledby={id} className="rounded-2xl border border-border bg-card p-4 md:p-5">
-      <h2 id={id} className="flex items-center gap-2.5 font-display text-[16px] font-semibold md:text-lg">
-        <span className="grid size-7 shrink-0 place-items-center rounded-full border border-primary/50 bg-primary/10 font-mono text-xs font-bold text-primary">{n}</span>
-        {title}
-      </h2>
-      <div className="mt-4">{children}</div>
-    </section>
-  );
-
-  const Done = ({ n, title, onEdit, children }: { n: number; title: string; onEdit: () => void; children: React.ReactNode }) => (
-    <div className="flex items-start gap-3 rounded-2xl border border-border bg-card/60 p-4">
-      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary font-mono text-xs font-bold text-primary-foreground"><Check className="size-4" /></span>
-      <div className="min-w-0 flex-1">
-        <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">Step {n} · {title}</p>
-        <div className="mt-1 text-sm text-foreground/85">{children}</div>
-      </div>
-      <button type="button" onClick={onEdit} className="shrink-0 text-xs text-primary underline-offset-2 hover:underline">Edit</button>
-    </div>
-  );
 
   const summaryLines = (
     <ul className="space-y-3">
