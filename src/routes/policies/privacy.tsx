@@ -61,17 +61,17 @@ function PrivacyPage() {
           </p>
           <p>
             You can ask us to delete your account information at any time through the support page or on WhatsApp
-            ({WHATSAPP_DISPLAY}). Records we are required to keep for accounting reasons will be retained for that
-            purpose only.
+            ({WHATSAPP_DISPLAY}).
           </p>
         </div>
         <div className="mt-8 space-y-6 text-sm text-foreground/80">
           <section aria-labelledby="privacy-payment">
             <h2 id="privacy-payment" className="font-display text-lg font-medium text-foreground">Payment confirmations</h2>
             <p className="mt-2">
-              When you upload a payment confirmation on your order page, the screenshot is kept in private file storage
-              and the transaction reference you enter is saved with your order, so our team can check your payment.
-              Only MTDGC staff accounts can open them.
+              When you upload a payment confirmation on your order page, the screenshot is stored in a private storage
+              bucket, not as a public file, and the transaction reference you enter is saved with your order. MTDGC
+              staff can open them to check your payment. If you placed the order while signed in, the access rules also
+              let your account read that proof.
             </p>
           </section>
           <section aria-labelledby="privacy-ip">
@@ -107,7 +107,7 @@ function PrivacyPage() {
           <section aria-labelledby="privacy-services">
             <h2 id="privacy-services" className="font-display text-lg font-medium text-foreground">Services that process your data</h2>
             <ul className="mt-2 list-disc space-y-1 pl-5">
-              <li>Vercel hosts the website. Pages and order requests are processed on Vercel servers in the United States (US East).</li>
+              <li>Vercel hosts the website. Public pages are served from its edge network (currently Sydney), and order and other server requests run on Vercel servers in the United States (US East).</li>
               <li>Supabase provides the database, sign-in and file storage, in its Singapore region.</li>
               <li>Sentry receives error reports, in its United States data region.</li>
               <li>If you message us on WhatsApp, that conversation is handled by WhatsApp.</li>

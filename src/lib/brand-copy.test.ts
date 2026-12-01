@@ -78,6 +78,15 @@ describe("policy and customer copy stays true", () => {
     assert.match(terms, /A\$\) amount shown on a listing is a guide only/);
   });
 
+  test("privacy does not overstate who can open payment proofs or where pages are processed", () => {
+    const privacy = read("src/routes/policies/privacy.tsx").replace(/\s+/g, " ");
+    assert.equal(/only (mtdgc )?staff/i.test(privacy), false);
+    assert.equal(/pages and order requests are processed on vercel servers in the united states/i.test(privacy), false);
+    assert.equal(/required to keep for accounting/i.test(privacy), false);
+    assert.match(privacy, /signed in, the access rules also let your account read that proof/);
+    assert.match(privacy, /served from its edge network/);
+  });
+
   test("the policies index lists the four policy pages", () => {
     const index = read("src/routes/policies/index.tsx");
     for (const path of ["/policies/terms", "/policies/privacy", "/policies/refunds", "/policies/delivery"]) assert.ok(index.includes(`"${path}"`), path);
