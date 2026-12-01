@@ -91,3 +91,23 @@ describe("footer, sitemap and deals visibility", () => {
     assert.deepEqual(guidesWithOrderable(LANDINGS, products).map((g) => g.slug), ["free-fire-diamonds-nepal", "pubg-uc-nepal", "game-top-up-australia"]);
   });
 });
+
+describe("header and footer guide links", () => {
+  const read = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
+
+  test("shared navigation never maps every guide unconditionally", () => {
+    for (const file of ["src/components/site-header.tsx", "src/components/site-footer.tsx"]) {
+      const source = read(file);
+      assert.equal(/LANDINGS\s*\.\s*map\(/.test(source), false, file);
+      assert.match(source, /useLinkableGuides\(\)/, file);
+    }
+    assert.equal(/>Popular</.test(read("src/components/site-header.tsx")), false);
+  });
+
+  test("before availability loads only general guides are linked; after, unorderable ones stay out", async () => {
+    const { linkableGuides } = await import("./linkable-guides");
+    assert.deepEqual(linkableGuides(undefined).map((g) => g.slug), ["game-top-up-australia"]);
+    assert.deepEqual(linkableGuides(["free-fire-diamonds-nepal", "pubg-uc-nepal", "game-top-up-australia"]).map((g) => g.slug), ["free-fire-diamonds-nepal", "pubg-uc-nepal", "game-top-up-australia"]);
+    assert.equal(linkableGuides(["free-fire-diamonds-nepal"]).some((g) => g.slug === "steam-gift-card-nepal"), false);
+  });
+});

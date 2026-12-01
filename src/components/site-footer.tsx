@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
 import { Wordmark } from "@/components/brand/wordmark";
@@ -6,8 +5,7 @@ import { PaymentsRow } from "@/components/trust-band";
 import { ResellerNotice } from "@/components/reseller-notice";
 import { BRAND_DESCRIPTION } from "@/lib/brand";
 import { SUPPORT_MESSAGE, WHATSAPP_DISPLAY, whatsappLink } from "@/lib/format";
-import { listLinkableGuideSlugs } from "@/lib/catalog.functions";
-import { LANDINGS } from "@/lib/landings";
+import { useLinkableGuides } from "@/lib/linkable-guides";
 import { dealsListed } from "@/lib/pricing";
 
 const GROUPS: { title: string; links: { to: string; label: string }[] }[] = [
@@ -45,18 +43,9 @@ const GROUPS: { title: string; links: { to: string; label: string }[] }[] = [
   },
 ];
 
-/**
- * Buying guides linked from the footer: general guides, plus guides whose product can be ordered now.
- * Until live availability has loaded, only general guides are listed, so a guide for a listing that is
- * not open for orders is never linked. The guide pages themselves stay published.
- */
+/** Footer groups, with buying guides from live availability (see useLinkableGuides). */
 function useFooterGroups() {
-  const { data: linkable } = useQuery({
-    queryKey: ["linkable-guides"],
-    queryFn: () => listLinkableGuideSlugs(),
-    staleTime: 5 * 60_000,
-  });
-  const guides = LANDINGS.filter((landing) => (linkable ? linkable.includes(landing.slug) : landing.productSlugs.length === 0));
+  const guides = useLinkableGuides();
   const guideGroup = { title: "Guides", links: guides.map((landing) => ({ to: `/guides/${landing.slug}`, label: landing.h1 })) };
   return [GROUPS[0]!, ...(guideGroup.links.length ? [guideGroup] : []), ...GROUPS.slice(1)];
 }
