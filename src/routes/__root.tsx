@@ -147,7 +147,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "preload", href: "/fonts/jetbrains-mono-latin-700-normal.woff2", as: "font", type: "font/woff2", crossOrigin: "anonymous" },
+      { rel: "preload", href: "/fonts/jetbrains-mono-latin-400-normal.woff2", as: "font", type: "font/woff2", crossOrigin: "anonymous" },
       { rel: "preload", href: displayFont, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
       // Keep the approved 5x5 emerald M consistent across search, browsers and app icons.
       { rel: "icon", href: "/icon-512.png", type: "image/png", sizes: "512x512" },

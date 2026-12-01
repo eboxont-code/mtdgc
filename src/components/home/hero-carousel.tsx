@@ -84,7 +84,7 @@ export function buildSlides(products: CatalogProduct[]): Slide[] {
   return slides;
 }
 
-function SlideArt({ art }: { art: CatalogProduct[] }) {
+function SlideArt({ art, priority = false }: { art: CatalogProduct[]; priority?: boolean }) {
   if (!art.length) {
     return (
       <div
@@ -104,7 +104,7 @@ function SlideArt({ art }: { art: CatalogProduct[] }) {
           className={`absolute w-[78px] overflow-hidden rounded-xl border border-white/15 shadow-2xl shadow-black/60 md:w-[140px] ${rotations[i]}`}
           style={{ left: `${i * 18}%`, top: `${i * 8}%`, zIndex: 3 - i }}
         >
-          <ProductArt product={product} sizes="140px" priority={i === 0} />
+          <ProductArt product={product} sizes="140px" priority={priority && i === 0} />
         </div>
       ))}
     </div>
@@ -152,7 +152,7 @@ export function HeroCarousel({ slides }: { slides: Slide[] }) {
                   </Link>
                 </div>
                 <div className="relative z-10 shrink-0 pr-1 md:pr-6">
-                  <SlideArt art={slide.art} />
+                  <SlideArt art={slide.art} priority={i === 0} />
                 </div>
               </div>
             </div>

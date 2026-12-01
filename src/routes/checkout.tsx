@@ -390,6 +390,8 @@ function CheckoutPage() {
           </ol>
         )}
 
+        {/* Reserve space before the cart loads so the footer does not jump into view (CLS). */}
+        <div className="min-h-[70vh]">
         {!placed && !hydrated ? (
           <p className="mt-6 text-sm text-muted-foreground">Loading your order details.</p>
         ) : !placed && lines.length === 0 ? (
@@ -615,6 +617,7 @@ function CheckoutPage() {
             </div>
           </div>
         )}
+        </div>
       </main>
 
       {/* Sticky action bar on phones */}

@@ -182,7 +182,7 @@ function Index() {
           <section aria-labelledby="popular-heading" className="mx-auto max-w-6xl px-4 pt-5 md:pt-10">
             <SectionHeader title="Popular right now" action={<SeeAll to="/catalog" />} />
             <h2 id="popular-heading" className="sr-only">Popular right now</h2>
-            <ProductRail products={popular} priorityCount={3} />
+            <ProductRail products={popular} />
           </section>
         )}
 
