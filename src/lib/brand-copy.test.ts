@@ -87,6 +87,20 @@ describe("policy and customer copy stays true", () => {
     assert.match(privacy, /served from its edge network/);
   });
 
+  test("support does not promise an email reply or invent a reply channel", () => {
+    const support = read("src/routes/support.tsx").replace(/\s+/g, " ");
+    assert.equal(/reply to the email/i.test(support), false);
+    assert.equal(/we will (reply|respond|email|get back)/i.test(support), false);
+    assert.match(support, /Your request has been recorded\./);
+  });
+
+  test("robots.txt has one group, so the private Disallows apply to every crawler", () => {
+    const robots = read("public/robots.txt");
+    assert.deepEqual(robots.match(/^User-agent:.*$/gim), ["User-agent: *"]);
+    for (const path of ["/admin", "/account", "/auth", "/checkout", "/cart", "/order"]) assert.match(robots, new RegExp(`^Disallow: ${path}$`, "m"));
+    assert.match(robots, /^Sitemap: https:\/\/mtdgc\.com\/sitemap\.xml$/m);
+  });
+
   test("the policies index lists the four policy pages", () => {
     const index = read("src/routes/policies/index.tsx");
     for (const path of ["/policies/terms", "/policies/privacy", "/policies/refunds", "/policies/delivery"]) assert.ok(index.includes(`"${path}"`), path);

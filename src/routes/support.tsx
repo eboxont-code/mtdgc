@@ -196,7 +196,7 @@ function SupportPage() {
                 {status === "sending" ? "Sending" : "Send request"}
               </Button>
             </div>
-            {status === "sent" && <p className="text-sm text-success">Your request has been recorded. We will reply to the email address on your account.</p>}
+            {status === "sent" && <p className="text-sm text-success">Your request has been recorded.</p>}
             {status === "signin" && (
               <p role="alert" className="text-sm text-muted-foreground">
                 Please <Link to="/auth" search={{ redirect: "/support" }} className="text-primary">sign in</Link> to send a support request, or message us on

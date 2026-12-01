@@ -1,5 +1,6 @@
 import { describe, test } from "node:test";
 import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
 import { compareCatalogProducts } from "./catalog-search";
 import { availabilityTier, categoriesByOrderable, guidesWithOrderable, orderableFirst, orderableItemList, orderableOnly, orderableSummary } from "./storefront-lists";
 
@@ -66,5 +67,27 @@ describe("honest category descriptions", () => {
     assert.match(honestCategoryDescription(software, all), /No software listings are open for orders yet/);
     const topups = { slug: "game-top-ups", name: "Game Top-Ups", description: "Top up your games." };
     assert.equal(honestCategoryDescription(topups, all), "Top up your games.");
+  });
+});
+
+describe("footer, sitemap and deals visibility", () => {
+  test("deals stay hidden and noindex while no real previous price is published", async () => {
+    const { COMPARE_AT_MINOR, dealsListed } = await import("./pricing");
+    assert.equal(dealsListed(), Object.keys(COMPARE_AT_MINOR).length > 0);
+    const read = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
+    assert.match(read("src/components/site-footer.tsx"), /dealsListed\(\) \? \[\{ to: "\/deals"/);
+    assert.match(read("src/routes/deals.tsx"), /dealsListed\(\) \? \[\] : \[\{ name: "robots", content: "noindex" \}\]/);
+    assert.match(read("src/routes/sitemap[.]xml.ts"), /dealsListed\(\) \? \[\["\/deals"/);
+  });
+
+  test("a guide for a listing that is not open for orders is not linked; general guides stay", async () => {
+    const { LANDINGS } = await import("./landings");
+    const variant = { sku: "v", name: "v", status: "available", price_minor: 100, currency: "NPR" };
+    const products = [
+      { slug: "free-fire-diamonds", status: "available", currency: "NPR", variants: [variant] },
+      { slug: "pubg-mobile-uc", status: "available", currency: "NPR", variants: [variant] },
+      { slug: "steam-wallet-code", status: "coming_soon", currency: "NPR", variants: [variant] },
+    ];
+    assert.deepEqual(guidesWithOrderable(LANDINGS, products).map((g) => g.slug), ["free-fire-diamonds-nepal", "pubg-uc-nepal", "game-top-up-australia"]);
   });
 });

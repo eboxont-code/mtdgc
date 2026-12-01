@@ -13,6 +13,11 @@ export function compareAt(variant: Pick<Variant, "sku" | "price_minor">): number
   return was && was > variant.price_minor ? was : null;
 }
 
+/** True only when at least one real previous price is published, so a deals list could have something in it. */
+export function dealsListed(): boolean {
+  return Object.keys(COMPARE_AT_MINOR).length > 0;
+}
+
 export function discountPercent(variant: Pick<Variant, "sku" | "price_minor">): number | null {
   const was = compareAt(variant);
   return was ? Math.round(((was - variant.price_minor) / was) * 100) : null;

@@ -20,6 +20,7 @@ const PUBLIC_EXACT = new Set([
   "/privacy",
   "/terms",
   "/refund",
+  "/policies",
 ]);
 
 const PUBLIC_PREFIXES = ["/products/", "/categories/", "/guides/", "/policies/"];

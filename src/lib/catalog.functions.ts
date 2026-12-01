@@ -5,7 +5,8 @@ import type { Database } from "@/integrations/supabase/types";
 import { catalogFixtureEnabled, fixtureCatalog, fixtureCategory, fixtureProduct } from "@/lib/catalog-fixture";
 import { publicDeliveryMethod } from "@/lib/format";
 import { pricesHidden } from "@/lib/price-visibility";
-import { orderableOnly } from "@/lib/storefront-lists";
+import { LANDINGS } from "@/lib/landings";
+import { guidesWithOrderable, orderableOnly } from "@/lib/storefront-lists";
 
 export type Variant = {
   id: string;
@@ -122,7 +123,7 @@ async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   return value;
 }
 
-export const listCatalog = createServerFn({ method: "GET" }).handler(() => {
+function loadCatalog() {
   if (catalogFixtureEnabled()) return fixtureCatalog();
   return cached("catalog", async () => {
   const supabase = publicClient();
@@ -137,6 +138,14 @@ export const listCatalog = createServerFn({ method: "GET" }).handler(() => {
     categories: (categories.data ?? []) as CatalogCategory[],
   };
   });
+}
+
+export const listCatalog = createServerFn({ method: "GET" }).handler(() => loadCatalog());
+
+/** Slugs of buying guides worth linking: general guides, or guides with a product that can be ordered now. */
+export const listLinkableGuideSlugs = createServerFn({ method: "GET" }).handler(async () => {
+  const { products } = await loadCatalog();
+  return guidesWithOrderable(LANDINGS, products).map((guide) => guide.slug);
 });
 
 export const getProductBySlug = createServerFn({ method: "GET" })

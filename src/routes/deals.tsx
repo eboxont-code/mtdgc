@@ -4,6 +4,7 @@ import { PageHero } from "@/components/sections/page-hero";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { SITE_URL } from "@/lib/format";
+import { dealsListed } from "@/lib/pricing";
 import { breadcrumbLd, canonicalLinks } from "@/lib/seo";
 
 const title = "Deals | MTDGC, Matrix Digital Goods & Commerce";
@@ -21,6 +22,8 @@ export const Route = createFileRoute("/deals")({
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
       { name: "twitter:card", content: "summary_large_image" },
+      // Nothing is on sale while no real previous price is published, so the empty page stays out of search.
+      ...(dealsListed() ? [] : [{ name: "robots", content: "noindex" }]),
     ],
     links: canonicalLinks(`${SITE_URL}/deals`),
     scripts: [breadcrumbLd([{ name: "Home", path: "/" }, { name: "Deals", path: "/deals" }])],

@@ -9,7 +9,7 @@ const get = (path: string, headers: Record<string, string> = {}) => new Request(
 
 describe("public HTML cache allowlist", () => {
   test("public storefront pages are cacheable", () => {
-    for (const path of ["/", "/catalog", "/products/pubg-mobile-uc", "/categories/gift-cards", "/guides/x", "/policies/refunds", "/faq", "/about", "/how-it-works", "/support"]) {
+    for (const path of ["/", "/catalog", "/products/pubg-mobile-uc", "/categories/gift-cards", "/guides/x", "/policies", "/policies/refunds", "/faq", "/about", "/how-it-works", "/support"]) {
       assert.equal(isPublicHtmlPath(path), true, path);
       assert.equal(decideHtmlCache(get(path), html()).kind, "public", path);
     }

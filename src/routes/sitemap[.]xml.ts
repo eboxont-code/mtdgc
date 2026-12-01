@@ -3,7 +3,9 @@ import { createClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
 import { SITE_URL } from "@/lib/format";
-import { LANDING_PATHS } from "@/lib/landings";
+import { LANDINGS, LANDING_PATHS, landingPath } from "@/lib/landings";
+import { dealsListed } from "@/lib/pricing";
+import { guidesWithOrderable } from "@/lib/storefront-lists";
 import { isOrderable } from "@/lib/format";
 import { isSampleListing } from "@/lib/price-visibility";
 
@@ -22,8 +24,8 @@ const STATIC_PAGES: [string, string][] = [
   ["/policies/delivery", "0.4"],
   ["/policies/privacy", "0.4"],
   ["/policies/terms", "0.4"],
-  ["/deals", "0.5"],
-  ...LANDING_PATHS.map((path): [string, string] => [path, "0.8"]),
+  // Deals only once a real previous price is published; until then the page is empty and noindex.
+  ...(dealsListed() ? [["/deals", "0.5"] as [string, string]] : []),
 ];
 
 const esc = (value: string) =>
@@ -36,6 +38,9 @@ function entry(path: string, priority: string, lastmod?: string | null) {
 
 async function buildSitemap() {
   const urls = STATIC_PAGES.map(([path, priority]) => entry(path, priority));
+  // Guides: without live availability, keep the full list (previous behaviour); with it, only general guides
+  // and guides whose product can be ordered now.
+  let guidePaths: string[] = LANDING_PATHS;
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
   if (url && key) {
@@ -52,12 +57,17 @@ async function buildSitemap() {
     });
     const [categories, products] = await Promise.all([
       db.from("categories").select("slug").eq("is_published", true).order("sort_order"),
-      db.from("products").select("slug, tags, status, updated_at").eq("is_published", true).order("slug"),
+      db.from("products").select("slug, tags, status, currency, updated_at, product_variants(sku, name, status, price_minor, currency)").eq("is_published", true).order("slug"),
     ]);
+    if (!products.error && products.data) {
+      const availability = products.data.map((row) => ({ slug: row.slug, status: row.status, currency: row.currency, tags: row.tags, variants: row.product_variants ?? [] }));
+      guidePaths = guidesWithOrderable(LANDINGS, availability).map((guide) => landingPath(guide.slug));
+    }
     for (const c of categories.data ?? []) urls.push(entry(`/categories/${c.slug}`, "0.7"));
     // Product URLs: real listings that are open for orders. Samples, coming-soon and unavailable pages stay out.
     for (const p of (products.data ?? []).filter((row) => !isSampleListing(row) && isOrderable(row.status))) urls.push(entry(`/products/${p.slug}`, "0.8", p.updated_at));
   }
+  urls.push(...guidePaths.map((path) => entry(path, "0.8")));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
 }
 

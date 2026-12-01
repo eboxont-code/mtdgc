@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
 import { Wordmark } from "@/components/brand/wordmark";
@@ -5,7 +6,9 @@ import { PaymentsRow } from "@/components/trust-band";
 import { ResellerNotice } from "@/components/reseller-notice";
 import { BRAND_DESCRIPTION } from "@/lib/brand";
 import { SUPPORT_MESSAGE, WHATSAPP_DISPLAY, whatsappLink } from "@/lib/format";
+import { listLinkableGuideSlugs } from "@/lib/catalog.functions";
 import { LANDINGS } from "@/lib/landings";
+import { dealsListed } from "@/lib/pricing";
 
 const GROUPS: { title: string; links: { to: string; label: string }[] }[] = [
   {
@@ -13,18 +16,14 @@ const GROUPS: { title: string; links: { to: string; label: string }[] }[] = [
     links: [
       { to: "/categories/software", label: "Software" },
       { to: "/categories/subscriptions", label: "Subscriptions" },
-      { to: "/deals", label: "Deals" },
+      // Deals only appears once a real previous price is published.
+      ...(dealsListed() ? [{ to: "/deals", label: "Deals" }] : []),
       { to: "/categories/gift-cards", label: "Gift cards" },
       { to: "/categories/game-top-ups", label: "Game top-ups" },
       { to: "/catalog", label: "Full catalog" },
       { to: "/track-order", label: "Track an order" },
       { to: "/account", label: "Your account" },
     ],
-  },
-  {
-    // Buying guides. Not a "popular" list: a guide can describe a listing that is not open for orders yet.
-    title: "Guides",
-    links: LANDINGS.map((landing) => ({ to: `/guides/${landing.slug}`, label: landing.h1 })),
   },
   {
     title: "Company",
@@ -46,7 +45,24 @@ const GROUPS: { title: string; links: { to: string; label: string }[] }[] = [
   },
 ];
 
+/**
+ * Buying guides linked from the footer: general guides, plus guides whose product can be ordered now.
+ * Until live availability has loaded, only general guides are listed, so a guide for a listing that is
+ * not open for orders is never linked. The guide pages themselves stay published.
+ */
+function useFooterGroups() {
+  const { data: linkable } = useQuery({
+    queryKey: ["linkable-guides"],
+    queryFn: () => listLinkableGuideSlugs(),
+    staleTime: 5 * 60_000,
+  });
+  const guides = LANDINGS.filter((landing) => (linkable ? linkable.includes(landing.slug) : landing.productSlugs.length === 0));
+  const guideGroup = { title: "Guides", links: guides.map((landing) => ({ to: `/guides/${landing.slug}`, label: landing.h1 })) };
+  return [GROUPS[0]!, ...(guideGroup.links.length ? [guideGroup] : []), ...GROUPS.slice(1)];
+}
+
 export function SiteFooter() {
+  const groups = useFooterGroups();
   return (
     <footer className="border-t border-border bg-panel">
       <div className="mx-auto max-w-6xl px-4 py-10">
@@ -62,7 +78,7 @@ export function SiteFooter() {
             </p>
           </div>
 
-          {GROUPS.map((group) => (
+          {groups.map((group) => (
             <nav key={group.title} aria-label={group.title}>
               <h2 className="font-display text-xs uppercase tracking-[0.12em] text-muted-foreground">{group.title}</h2>
               <ul className="mt-3 space-y-2">
