@@ -390,10 +390,12 @@ function CheckoutPage() {
           </ol>
         )}
 
-        {/* Reserve space before the cart loads so the footer does not jump into view (CLS). */}
-        <div className="min-h-[70vh]">
         {!placed && !hydrated ? (
-          <p className="mt-6 text-sm text-muted-foreground">Loading your order details.</p>
+          // Same box as the empty state, so the footer does not jump when the cart loads (CLS).
+          <div className="mt-8 rounded-2xl border border-border bg-card py-14 text-center" role="status">
+            <p className="font-display font-medium text-muted-foreground">Loading your order details.</p>
+            <div aria-hidden="true" className="mt-4 h-11" />
+          </div>
         ) : !placed && lines.length === 0 ? (
           <div className="mt-8 rounded-2xl border border-border bg-card py-14 text-center">
             <p className="font-display font-medium">There is nothing to check out</p>
@@ -617,7 +619,6 @@ function CheckoutPage() {
             </div>
           </div>
         )}
-        </div>
       </main>
 
       {/* Sticky action bar on phones */}
