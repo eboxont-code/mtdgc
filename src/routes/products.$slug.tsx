@@ -146,6 +146,8 @@ export const Route = createFileRoute("/products/$slug")({
 
 function ProductPage() {
   const { product, related, explore, reviews } = Route.useLoaderData();
+  // Related rails only hold orderable products; when none share this category, say so plainly.
+  const relatedTitle = related.every((item) => item.category?.slug === product.category?.slug) ? "More like this" : "You can order these now";
   const { add, setDrawerOpen } = useCart();
   const { plan } = Route.useSearch();
   const selectedVariant = selectProductVariant(product, plan);
@@ -527,8 +529,8 @@ function ProductPage() {
 
         {related.length > 0 && (
           <section className="mt-12" aria-labelledby="related-heading">
-            <h2 id="related-heading" className="sr-only">More like this</h2>
-            <SectionHeader title="More like this" />
+            <h2 id="related-heading" className="sr-only">{relatedTitle}</h2>
+            <SectionHeader title={relatedTitle} />
             <ProductRail products={related} />
           </section>
         )}

@@ -6,7 +6,6 @@ import { EmptyState } from "@/components/empty-state";
 import { StorefrontError, StorefrontLoading } from "@/components/storefront-state";
 
 import { Breadcrumbs } from "@/components/breadcrumbs";
-import { ProductCard } from "@/components/product-card";
 import { ResellerNotice } from "@/components/reseller-notice";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -15,6 +14,8 @@ import { getCategoryBySlug, listCatalog } from "@/lib/catalog.functions";
 import { SITE_URL } from "@/lib/format";
 import { categoryListingSeo } from "@/lib/listing-seo";
 import { availabilityCounts } from "@/lib/product-availability";
+import { orderableItemList } from "@/lib/storefront-lists";
+import { OrderableListing } from "@/components/orderable-listing";
 
 export const Route = createFileRoute("/categories/$slug")({
   loader: async ({ params }) => {
@@ -69,16 +70,21 @@ export const Route = createFileRoute("/categories/$slug")({
             name: category.name,
             description,
             url,
-            mainEntity: {
-              "@type": "ItemList",
-              numberOfItems: loaderData.products.length,
-              itemListElement: loaderData.products.map((p, i) => ({
-                "@type": "ListItem",
-                position: i + 1,
-                name: p.name,
-                url: `${SITE_URL}/products/${p.slug}`,
-              })),
-            },
+            // Only products that can be ordered now are listed as this page's items.
+            ...(orderableItemList(loaderData.products).length
+              ? {
+                  mainEntity: {
+                    "@type": "ItemList",
+                    numberOfItems: orderableItemList(loaderData.products).length,
+                    itemListElement: orderableItemList(loaderData.products).map((p, i) => ({
+                      "@type": "ListItem",
+                      position: i + 1,
+                      name: p.name,
+                      url: `${SITE_URL}${p.path}`,
+                    })),
+                  },
+                }
+              : {}),
           }),
         },
       ],
@@ -130,12 +136,7 @@ function CategoryPage() {
               {products.length} listed / {counts.available} available now / {counts.comingSoon} coming soon / {counts.unavailable} unavailable.
               Each product page lists the region, required details and delivery method.
             </p>
-            <h2 className="sr-only">Products in {category.name}</h2>
-            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
-              {products.map((product, index) => (
-                <ProductCard key={product.id} product={product} priority={index < 2} />
-              ))}
-            </div>
+            <OrderableListing products={products} heading={`Products in ${category.name}`} scope={category.name} />
           </>
         ) : (
           <EmptyState icon={PackageOpen} title="No listings in this category" text="Tell us what you are looking for." action={<Button asChild variant="outline"><Link to="/support">Contact support</Link></Button>} />

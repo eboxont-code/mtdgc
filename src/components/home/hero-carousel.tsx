@@ -7,7 +7,7 @@ import { CodeRain } from "@/components/brand/code-rain";
 import { Glyph } from "@/components/brand/glyph";
 import { ProductArt } from "@/components/product-art";
 import type { CatalogProduct } from "@/lib/catalog.functions";
-import { isOrderable } from "@/lib/format";
+import { isPurchasable } from "@/lib/product-availability";
 
 export type Slide = {
   id: string;
@@ -24,7 +24,7 @@ export type Slide = {
 
 /** Builds slides only from products that exist and can be ordered today. */
 export function buildSlides(products: CatalogProduct[]): Slide[] {
-  const live = products.filter((p) => isOrderable(p.status));
+  const live = products.filter((p) => isPurchasable(p));
   const bySlug = (slug: string) => live.find((p) => p.slug === slug);
   const inCategory = (slug: string) => live.filter((p) => p.category?.slug === slug);
   const slides: Slide[] = [];
@@ -35,7 +35,7 @@ export function buildSlides(products: CatalogProduct[]): Slide[] {
       id: "top-ups",
       eyebrow: "Game top-ups",
       title: "Game top-ups, credited to your ID",
-      body: `${topUps.slice(0, 3).map((p) => p.name.replace(/ (UC|Diamonds|Passes)$/, "")).join(", ")} and more. Priced in NPR, with an A$ guide.`,
+      body: `${topUps.slice(0, 3).map((p) => p.name.replace(/ (UC|Diamonds|Passes)$/, "")).join(", ")}${topUps.length > 3 ? " and more" : ""}. Priced in NPR, with an A$ guide.`,
       cta: "Shop top-ups",
       to: "/catalog",
       search: { category: "game-top-ups" },

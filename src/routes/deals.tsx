@@ -38,8 +38,8 @@ function DealsPage() {
         <section className="mt-8" aria-label="Current deals">
           <p className="text-sm text-muted-foreground">No deals are running right now.</p>
           <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:gap-6">
-            <Link to="/catalog" search={{ category: "software" }} className="inline-flex min-h-11 items-center text-sm text-primary">Software</Link>
-            <Link to="/categories/$slug" params={{ slug: "subscriptions" }} className="inline-flex min-h-11 items-center text-sm text-primary">Subscriptions</Link>
+            <Link to="/catalog" className="inline-flex min-h-11 items-center text-sm text-primary">See what you can order now</Link>
+            <Link to="/categories/$slug" params={{ slug: "game-top-ups" }} className="inline-flex min-h-11 items-center text-sm text-primary">Game top-ups</Link>
           </div>
         </section>
       </main>

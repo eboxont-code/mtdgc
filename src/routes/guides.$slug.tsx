@@ -12,14 +12,20 @@ import type { CatalogProduct } from "@/lib/catalog.functions";
 import { SITE_URL } from "@/lib/format";
 import { getLanding, LANDINGS, landingPath, type Landing } from "@/lib/landings";
 import { breadcrumbLd, faqLd, pageLd, canonicalLinks } from "@/lib/seo";
+import { orderableFirst, orderableOnly } from "@/lib/storefront-lists";
 
 function matchingProducts(landing: Landing, products: CatalogProduct[]) {
   if (landing.productSlugs.length) {
     const wanted = new Set(landing.productSlugs);
     const matched = products.filter((product) => wanted.has(product.slug));
-    if (matched.length) return matched;
+    if (matched.length) return orderableFirst(matched);
   }
-  if (landing.categorySlug) return products.filter((product) => product.category?.slug === landing.categorySlug);
+  if (landing.categorySlug) {
+    // Category guides lead with what can be ordered; they only fall back to labelled listings when nothing can.
+    const inCategory = products.filter((product) => product.category?.slug === landing.categorySlug);
+    const open = orderableOnly(inCategory);
+    return open.length ? open : inCategory;
+  }
   return [];
 }
 
@@ -69,14 +75,14 @@ export const Route = createFileRoute("/guides/$slug")({
           { name: "Guides", path: landingPath(LANDINGS[0]?.slug ?? landing.slug) },
           { name: landing.h1, path },
         ]),
-        ...(products.length
+        ...(orderableOnly(products).length
           ? [{
               type: "application/ld+json",
               children: JSON.stringify({
                 "@context": "https://schema.org",
                 "@type": "ItemList",
                 name: landing.h1,
-                itemListElement: products.map((product, index) => ({
+                itemListElement: orderableOnly(products).map((product, index) => ({
                   "@type": "ListItem",
                   position: index + 1,
                   name: product.name,

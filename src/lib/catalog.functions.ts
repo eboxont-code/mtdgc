@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { catalogFixtureEnabled, fixtureCatalog, fixtureCategory, fixtureProduct } from "@/lib/catalog-fixture";
 import { pricesHidden } from "@/lib/price-visibility";
+import { orderableOnly } from "@/lib/storefront-lists";
 
 export type Variant = {
   id: string;
@@ -154,7 +155,7 @@ export const getProductBySlug = createServerFn({ method: "GET" })
 
     const product = shape(row as RawProduct);
     const [{ data: relatedRows }, { data: reviewRows }] = await Promise.all([
-      supabase.from("products").select(PRODUCT_SELECT).eq("is_published", true).neq("slug", data.slug).limit(8),
+      supabase.from("products").select(PRODUCT_SELECT).eq("is_published", true).neq("slug", data.slug).limit(100),
       supabase
         .from("reviews")
         .select("id, rating, body, created_at, is_verified_purchase")
@@ -162,7 +163,9 @@ export const getProductBySlug = createServerFn({ method: "GET" })
         .eq("is_approved", true)
         .order("created_at", { ascending: false }),
     ]);
-    const others = (relatedRows ?? []).map((r) => shape(r as RawProduct));
+    // Related and explore rails only suggest products that can be ordered now.
+    const others = orderableOnly((relatedRows ?? []).map((r) => shape(r as RawProduct)))
+      .sort((a, b) => (a.featured_rank ?? 999) - (b.featured_rank ?? 999) || a.name.localeCompare(b.name));
     const sameCategory = others.filter((r) => r.category?.slug === product.category?.slug);
     const otherCategories = others.filter((r) => r.category?.slug !== product.category?.slug);
     return {

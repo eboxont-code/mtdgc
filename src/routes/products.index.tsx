@@ -5,7 +5,6 @@ import { EmptyState } from "@/components/empty-state";
 import { StorefrontError, StorefrontLoading } from "@/components/storefront-state";
 
 import { Breadcrumbs } from "@/components/breadcrumbs";
-import { ProductCard } from "@/components/product-card";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
@@ -13,6 +12,8 @@ import { listCatalog } from "@/lib/catalog.functions";
 import { SITE_URL } from "@/lib/format";
 import { availabilityCounts } from "@/lib/product-availability";
 import { breadcrumbLd, itemListLd, canonicalLinks } from "@/lib/seo";
+import { orderableItemList } from "@/lib/storefront-lists";
+import { OrderableListing } from "@/components/orderable-listing";
 
 export const Route = createFileRoute("/products/")({
   loader: () => listCatalog(),
@@ -37,7 +38,7 @@ export const Route = createFileRoute("/products/")({
     ],
     links: canonicalLinks(`${SITE_URL}/products`),
     scripts: [
-      itemListLd("MTDGC Products", "/products", "Digital goods sold by MTDGC in NPR.", (loaderData?.products ?? []).map((p) => ({ name: p.name, path: `/products/${p.slug}` }))),
+      itemListLd("MTDGC Products", "/products", "Digital goods sold by MTDGC in NPR.", orderableItemList(loaderData?.products ?? [])),
       breadcrumbLd([{ name: "Home", path: "/" }, { name: "Products", path: "/products" }]),
     ],
   }),
@@ -71,11 +72,7 @@ function ProductsIndexPage() {
         <p className="mt-4 text-xs text-muted-foreground">{products.length} listed / {availabilityCounts(products).available} available now / {availabilityCounts(products).comingSoon} coming soon / {availabilityCounts(products).unavailable} unavailable</p>
 
         {products.length ? (
-          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
-            {products.map((product, index) => (
-                <ProductCard key={product.id} product={product} priority={index < 2} />
-            ))}
-          </div>
+          <OrderableListing products={products} heading="Products you can order now" scope="the shop" />
         ) : (
           <EmptyState icon={PackageOpen} title="No products are listed yet" text="Contact support about the product you are looking for." action={<Button asChild><Link to="/support">Contact support</Link></Button>} />
         )}

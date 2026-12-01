@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { SearchX, SlidersHorizontal, X } from "lucide-react";
+import { PackageOpen, SearchX, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Breadcrumbs } from "@/components/breadcrumbs";
@@ -15,6 +15,10 @@ import { catalogFacetOptions, compareCatalogProducts, matchesCatalogFacets, sear
 import { SITE_URL } from "@/lib/format";
 import { availabilityCounts, isComingSoon, isPurchasable, isUnavailable } from "@/lib/product-availability";
 import { breadcrumbLd, itemListLd, canonicalLinks } from "@/lib/seo";
+import { orderableItemList, orderableSummary } from "@/lib/storefront-lists";
+
+/** The catalog opens on what can be ordered now. "all" shows every listing, labelled. */
+const DEFAULT_AVAILABILITY = "available";
 
 export const Route = createFileRoute("/catalog")({
   validateSearch: (search: Record<string, unknown>): { q?: string | undefined; category?: string | undefined; sort?: string | undefined; availability?: string | undefined; price?: string | undefined; platform?: string | undefined; region?: string | undefined } => ({
@@ -48,7 +52,7 @@ export const Route = createFileRoute("/catalog")({
     ],
     links: canonicalLinks(`${SITE_URL}/catalog`),
     scripts: [
-      itemListLd("MTDGC Catalog", "/catalog", "Digital goods sold by MTDGC in NPR.", (loaderData?.products ?? []).map((p) => ({ name: p.name, path: `/products/${p.slug}` }))),
+      itemListLd("MTDGC Catalog", "/catalog", "Digital goods sold by MTDGC in NPR.", orderableItemList(loaderData?.products ?? [])),
       breadcrumbLd([{ name: "Home", path: "/" }, { name: "Catalog", path: "/catalog" }]),
     ],
   }),
@@ -75,7 +79,7 @@ function CatalogPage() {
   const [query, setQuery] = useState((search.q ?? "").slice(0, 100));
   const [category, setCategory] = useState(search.category ?? "all");
   const sort = SORTS.find((item) => item.id === search.sort)?.id ?? "relevance";
-  const [availability, setAvailability] = useState(search.availability ?? "all");
+  const [availability, setAvailability] = useState(search.availability ?? DEFAULT_AVAILABILITY);
   const [price, setPrice] = useState(search.price ?? "all");
   const [platform, setPlatform] = useState(search.platform ?? "all");
   const [region, setRegion] = useState(search.region ?? "all");
@@ -84,27 +88,30 @@ function CatalogPage() {
   const filterButtonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => { setQuery((search.q ?? "").slice(0, 100)); }, [search.q]);
   useEffect(() => { setCategory(search.category ?? "all"); }, [search.category]);
-  useEffect(() => { setAvailability(search.availability ?? "all"); setPrice(search.price ?? "all"); }, [search.availability, search.price]);
+  useEffect(() => { setAvailability(search.availability ?? DEFAULT_AVAILABILITY); setPrice(search.price ?? "all"); }, [search.availability, search.price]);
   useEffect(() => { setPlatform(search.platform ?? "all"); setRegion(search.region ?? "all"); }, [search.platform, search.region]);
   useEffect(() => { setShown(PAGE_SIZE); }, [query, category, sort, availability, price, platform, region]);
 
   const platformOptions = useMemo(() => catalogFacetOptions(products, "platform"), [products]);
   const regionOptions = useMemo(() => catalogFacetOptions(products, "region"), [products]);
 
-  const visible = useMemo(() => {
-    const filtered = products.filter((product) => {
-      const matchesCategory = category === "all" || product.category?.slug === category;
-      const matchesFacets = matchesCatalogFacets(product, { platform, region });
-      const matchesAvailability = availability === "all" || (availability === "available" ? isPurchasable(product) : availability === "coming_soon" ? isComingSoon(product) : isUnavailable(product));
-      const lowest = lowestPrice(product);
-      const matchesPrice = price === "all" || (lowest !== null && (price === "under-1000" ? lowest < 100000 : price === "1000-3000" ? lowest >= 100000 && lowest <= 300000 : lowest > 300000));
-      return matchesCategory && matchesFacets && matchesAvailability && matchesPrice && searchScore(product, query) > 0;
-    });
+  // Everything that matches the search and filters except availability.
+  const matching = useMemo(() => products.filter((product) => {
+    const matchesCategory = category === "all" || product.category?.slug === category;
+    const matchesFacets = matchesCatalogFacets(product, { platform, region });
+    const lowest = lowestPrice(product);
+    const matchesPrice = price === "all" || (lowest !== null && (price === "under-1000" ? lowest < 100000 : price === "1000-3000" ? lowest >= 100000 && lowest <= 300000 : lowest > 300000));
+    return matchesCategory && matchesFacets && matchesPrice && searchScore(product, query) > 0;
+  }), [products, query, category, price, platform, region]);
 
+  const visible = useMemo(() => {
+    const filtered = matching.filter((product) => availability === "all" || (availability === "available" ? isPurchasable(product) : availability === "coming_soon" ? isComingSoon(product) : isUnavailable(product)));
     const sorted = [...filtered];
     sorted.sort((a, b) => compareCatalogProducts(a, b, sort, query, lowestPrice));
     return sorted;
-  }, [products, query, category, availability, price, platform, region, sort]);
+  }, [matching, query, availability, sort]);
+  // Listings the default view leaves out; offered behind an explicit, labelled link.
+  const notOpenCount = availability === DEFAULT_AVAILABILITY ? matching.length - visible.length : 0;
 
   const syncUrl = (next: Partial<{ q: string; category: string; sort: string; availability: string; price: string; platform: string; region: string }>) => {
     void navigate({
@@ -113,7 +120,7 @@ function CatalogPage() {
         ...(next.q !== undefined ? { q: next.q || undefined } : {}),
         ...(next.category !== undefined ? { category: next.category === "all" ? undefined : next.category } : {}),
         ...(next.sort !== undefined ? { sort: next.sort === "relevance" ? undefined : next.sort } : {}),
-        ...(next.availability !== undefined ? { availability: next.availability === "all" ? undefined : next.availability } : {}),
+        ...(next.availability !== undefined ? { availability: next.availability === DEFAULT_AVAILABILITY ? undefined : next.availability } : {}),
         ...(next.price !== undefined ? { price: next.price === "all" ? undefined : next.price } : {}),
         ...(next.platform !== undefined ? { platform: next.platform === "all" ? undefined : next.platform } : {}),
         ...(next.region !== undefined ? { region: next.region === "all" ? undefined : next.region } : {}),
@@ -124,7 +131,7 @@ function CatalogPage() {
 
   const activeCategory = categories.find((item) => item.slug === category);
   const counts = availabilityCounts(visible);
-  const filterCount = Number(category !== "all") + Number(platform !== "all") + Number(region !== "all") + Number(availability !== "all") + Number(price !== "all");
+  const filterCount = Number(category !== "all") + Number(platform !== "all") + Number(region !== "all") + Number(availability !== DEFAULT_AVAILABILITY) + Number(price !== "all");
   const setFilter = (next: { platform?: string; region?: string; availability?: string; price?: string }) => {
     const nextPlatform = next.platform ?? platform;
     const nextRegion = next.region ?? region;
@@ -141,10 +148,12 @@ function CatalogPage() {
     setCategory("all");
     setPlatform("all");
     setRegion("all");
-    setAvailability("all");
+    setAvailability(DEFAULT_AVAILABILITY);
     setPrice("all");
-    syncUrl({ q: "", category: "all", sort: "relevance", platform: "all", region: "all", availability: "all", price: "all" });
+    syncUrl({ q: "", category: "all", sort: "relevance", platform: "all", region: "all", availability: DEFAULT_AVAILABILITY, price: "all" });
   };
+
+  const showNotOpen = () => setFilter({ availability: "all" });
 
   const chip = (active: boolean) =>
     `min-h-11 rounded-full border px-3 py-1.5 text-[13px] transition-colors ${active ? "border-primary bg-primary/15 text-primary" : "border-border bg-card text-foreground/85 hover:border-primary/40"}`;
@@ -176,7 +185,7 @@ function CatalogPage() {
       <fieldset>
         <legend className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Availability</legend>
         <div className="mt-2 flex flex-wrap gap-2">
-          {([["all", "All"], ["available", "Available now"], ["coming_soon", "Coming soon"], ["unavailable", "Unavailable"]] as const).map(([value, label]) => (
+          {([["available", "Available now"], ["all", "All listings"], ["coming_soon", "Coming soon"], ["unavailable", "Unavailable"]] as const).map(([value, label]) => (
             <Button variant="outline" key={value} aria-pressed={availability === value} className={chip(availability === value)} onClick={() => setFilter({ availability: value })}>{label}</Button>
           ))}
         </div>
@@ -246,7 +255,9 @@ function CatalogPage() {
             <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
               <h1 className="min-w-0 font-display text-[22px] font-semibold md:text-3xl">{activeCategory?.name ?? "Catalog"}</h1>
               <span role="status" aria-live="polite" aria-atomic="true" className="min-w-0 pb-1 font-mono text-xs text-muted-foreground">
-                {visible.length} listed / {counts.available} available now / {counts.comingSoon} coming soon / {counts.unavailable} unavailable
+                {availability === "available"
+                  ? `${counts.available} available now`
+                  : `${visible.length} listed / ${counts.available} available now / ${counts.comingSoon} coming soon / ${counts.unavailable} unavailable`}
               </span>
             </div>
 
@@ -292,7 +303,20 @@ function CatalogPage() {
                     </Button>
                   </div>
                 )}
+                {notOpenCount > 0 && (
+                  <p className="mt-6 text-sm text-muted-foreground">
+                    {notOpenCount} more {notOpenCount === 1 ? "listing is" : "listings are"} not open for orders yet.{" "}
+                    <button type="button" className="inline-flex min-h-11 items-center text-primary underline underline-offset-4" onClick={showNotOpen}>
+                      Show {notOpenCount === 1 ? "it" : "them"}, labelled
+                    </button>
+                  </p>
+                )}
               </>
+            ) : notOpenCount > 0 ? (
+              <EmptyState icon={PackageOpen} title="Nothing here is open for orders yet" text={`${notOpenCount} ${notOpenCount === 1 ? "listing matches but is" : "listings match but are"} not open for orders yet. ${notOpenCount === 1 ? "It is" : "They are"} labelled coming soon or unavailable and cannot be ordered.`} action={<>
+                <Button variant="outline" size="sm" onClick={showNotOpen}>Show {notOpenCount === 1 ? "that listing" : `those ${notOpenCount} listings`}</Button>
+                <div className="mt-3 flex flex-wrap justify-center gap-3 text-sm"><Button variant="ghost" size="sm" onClick={clearAll}>See what you can order now</Button><Link to="/support" className="inline-flex min-h-11 items-center underline">Ask support</Link></div>
+              </>} />
             ) : (
               <EmptyState icon={SearchX} title="No products match that search" text="Try a different word, or clear the filters." action={<>
                 <Button variant="ghost" size="sm" onClick={clearAll}>Clear filters</Button>
@@ -305,8 +329,9 @@ function CatalogPage() {
             <p id="catalog-load-status" role="status" aria-live="polite" aria-atomic="true" className="sr-only">Showing {Math.min(shown, visible.length)} of {visible.length} products.</p>
 
             <p className="mt-10 max-w-[62ch] text-xs text-muted-foreground">
-              {activeCategory?.description ||
-                "Every product MTDGC currently sells, with the region, delivery method and what we need from you shown on each product page. Prices are in Nepalese rupees."}
+              {activeCategory?.description ? `${activeCategory.description} ` : ""}
+              {orderableSummary(activeCategory ? products.filter((p) => p.category?.slug === activeCategory.slug) : products)}{" "}
+              Each product page shows the region, delivery method and what we need from you. Prices are in Nepalese rupees.
             </p>
           </div>
         </div>
@@ -326,7 +351,7 @@ function CatalogPage() {
           </fieldset>
           <div className="mt-4">{filterGroups}</div>
           <div className="mt-6 flex gap-2">
-            <Button variant="outline" className="flex-1" onClick={() => { setCategory("all"); setPlatform("all"); setRegion("all"); setAvailability("all"); setPrice("all"); syncUrl({ q: query, category: "all", sort, platform: "all", region: "all", availability: "all", price: "all" }); }}>Reset</Button>
+            <Button variant="outline" className="flex-1" onClick={() => { setCategory("all"); setPlatform("all"); setRegion("all"); setAvailability(DEFAULT_AVAILABILITY); setPrice("all"); syncUrl({ q: query, category: "all", sort, platform: "all", region: "all", availability: DEFAULT_AVAILABILITY, price: "all" }); }}>Reset</Button>
             <Button className="flex-1" onClick={() => setFiltersOpen(false)}>Show {visible.length} {visible.length === 1 ? "product" : "products"}</Button>
           </div>
         </SheetContent>

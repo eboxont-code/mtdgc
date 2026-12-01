@@ -1,4 +1,5 @@
 import { isPurchasable } from "./product-availability";
+import { availabilityTier } from "./storefront-lists";
 
 type SearchProduct = {
   name: string;
@@ -133,8 +134,10 @@ export function compareCatalogProducts<T extends SearchProduct>(a: T, b: T, sort
     if (bp === null) return -1;
     return (sort === "price-asc" ? ap - bp : bp - ap) || rank;
   }
-  if (sort === "availability") return Number(isPurchasable(b)) - Number(isPurchasable(a)) || rank;
-  if (sort === "newest") return b.created_at.localeCompare(a.created_at) || rank;
-  if (sort === "popular") return rank;
-  return searchScore(b, query) - searchScore(a, query) || rank;
+  // Orderable listings lead every non-price sort; coming soon follows, unavailable last.
+  const tier = availabilityTier(a) - availabilityTier(b);
+  if (sort === "availability") return Number(isPurchasable(b)) - Number(isPurchasable(a)) || tier || rank;
+  if (sort === "newest") return tier || b.created_at.localeCompare(a.created_at) || rank;
+  if (sort === "popular") return tier || rank;
+  return tier || searchScore(b, query) - searchScore(a, query) || rank;
 }

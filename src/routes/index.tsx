@@ -14,10 +14,11 @@ import { Button } from "@/components/ui/button";
 import { BRAND_DESCRIPTION, BRAND_FULL_NAME, BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
 import { listCatalog } from "@/lib/catalog.functions";
 import type { CatalogCategory, CatalogProduct } from "@/lib/catalog.functions";
-import { SITE_URL, isOrderable, whatsappLink } from "@/lib/format";
+import { SITE_URL, whatsappLink } from "@/lib/format";
 import { LANDINGS } from "@/lib/landings";
 import { bestDeal } from "@/lib/pricing";
 import { canonicalLinks, faqLd } from "@/lib/seo";
+import { availabilityTier, categoriesByOrderable, guidesWithOrderable, orderableOnly } from "@/lib/storefront-lists";
 
 const FAQS: [string, string][] = [
   [
@@ -66,9 +67,8 @@ export const Route = createFileRoute("/")({
           "@context": "https://schema.org",
           "@type": "ItemList",
           name: "Featured products from MTDGC",
-          itemListElement: [...(loaderData?.products ?? [])]
-            .filter((p) => p.featured_rank != null)
-            .sort((a, b) => (a.featured_rank ?? 0) - (b.featured_rank ?? 0))
+          itemListElement: orderableOnly(loaderData?.products ?? [])
+            .sort(byRank)
             .map((p, i) => ({
               "@type": "ListItem",
               position: i + 1,
@@ -91,8 +91,7 @@ export const Route = createFileRoute("/")({
 });
 
 function byRank(a: CatalogProduct, b: CatalogProduct) {
-  const live = Number(isOrderable(b.status)) - Number(isOrderable(a.status));
-  return live || (a.featured_rank ?? 999) - (b.featured_rank ?? 999) || a.name.localeCompare(b.name);
+  return availabilityTier(a) - availabilityTier(b) || (a.featured_rank ?? 999) - (b.featured_rank ?? 999) || a.name.localeCompare(b.name);
 }
 
 function PromoTile({ title, body, products, category }: { title: string; body: string; products: CatalogProduct[]; category: string }) {
@@ -128,19 +127,23 @@ function Index() {
     staleTime: 60_000,
   });
 
-  const products = data?.products ?? [];
-  const categories = data?.categories ?? [];
+  const products = useMemo(() => data?.products ?? [], [data]);
+  const categories = useMemo(() => data?.categories ?? [], [data]);
   const sorted = useMemo(() => [...products].sort(byRank), [products]);
-  const popular = useMemo(() => sorted.slice(0, 10), [sorted]);
+  // Default shelves only show what can be ordered now. Other listings stay in the catalog, labelled.
+  const orderable = useMemo(() => orderableOnly(sorted), [sorted]);
+  const notOpenCount = products.length - orderable.length;
+  const popular = useMemo(() => orderable.slice(0, 10), [orderable]);
   const slides = useMemo(() => buildSlides(sorted), [sorted]);
-  const deals = useMemo(() => sorted.filter((p) => isOrderable(p.status) && bestDeal(p)), [sorted]);
+  const deals = useMemo(() => orderable.filter((p) => bestDeal(p)), [orderable]);
+  const rankedCategories = useMemo(() => categoriesByOrderable(categories, products), [categories, products]);
   const shelves = useMemo(
-    () => categories.map((category) => ({ category, items: sorted.filter((p) => p.category?.slug === category.slug) })).filter((s) => s.items.length > 0),
-    [categories, sorted],
+    () => rankedCategories.map((category) => ({ category, items: orderable.filter((p) => p.category?.slug === category.slug) })).filter((s) => s.items.length > 0),
+    [rankedCategories, orderable],
   );
-  const inCategory = (slug: string) => sorted.filter((p) => p.category?.slug === slug);
-  const promoA = categories.find((c) => c.slug === "subscriptions");
-  const promoB = categories.find((c) => c.slug === "gift-cards") ?? categories.find((c) => c.slug === "software");
+  const guides = useMemo(() => guidesWithOrderable(LANDINGS, products), [products]);
+  const inCategory = (slug: string) => orderable.filter((p) => p.category?.slug === slug);
+  const [promoA, promoB] = shelves.map((shelf) => shelf.category);
 
   return (
     <div className="min-h-screen bg-background font-body text-foreground antialiased">
@@ -154,7 +157,7 @@ function Index() {
             <p className="mt-2 max-w-[40ch] text-sm leading-snug text-foreground/85">{BRAND_TAGLINE} Prices in NPR, with an Australian dollar guide.</p>
           </header>
           <nav aria-label="Popular guides" className="mt-3 flex gap-2 overflow-x-auto pb-1">
-            {LANDINGS.map((landing) => (
+            {guides.map((landing) => (
               <Link key={landing.slug} to="/guides/$slug" params={{ slug: landing.slug }} className="shrink-0 rounded-full border border-border bg-card px-3 py-1.5 font-display text-xs text-foreground/85">
                 {landing.h1}
               </Link>
@@ -170,7 +173,7 @@ function Index() {
           </div>
 
           <div className="mt-4 md:mt-2">
-            <CategoryRail categories={categories} />
+            <CategoryRail categories={rankedCategories} />
           </div>
         </div>
 
@@ -199,6 +202,15 @@ function Index() {
             <ProductRail products={items.slice(0, 12)} />
           </section>
         ))}
+
+        {notOpenCount > 0 && (
+          <p className="mx-auto max-w-6xl px-4 pt-6 text-sm text-muted-foreground">
+            {notOpenCount} more {notOpenCount === 1 ? "listing is" : "listings are"} not open for orders yet.{" "}
+            <Link to="/catalog" search={{ availability: "all" }} className="inline-flex min-h-11 items-center text-primary underline underline-offset-4">
+              See {notOpenCount === 1 ? "it" : "them"} in the catalog, labelled
+            </Link>
+          </p>
+        )}
 
         <TrustBand />
 

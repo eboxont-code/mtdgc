@@ -1,4 +1,5 @@
 import type { CatalogCategory, CatalogProduct, PublicReview } from "@/lib/catalog.functions";
+import { orderableOnly } from "@/lib/storefront-lists";
 
 const category = (slug: string, name: string, description: string, sort: number): CatalogCategory => ({
   id: `fixture-${slug}`,
@@ -71,7 +72,7 @@ export function fixtureProduct(slug: string) {
   const found = products.find((item) => item.slug === slug) ?? null;
   return {
     product: found,
-    related: products.filter((item) => item.slug !== slug).slice(0, 4),
+    related: orderableOnly(products.filter((item) => item.slug !== slug)).slice(0, 4),
     explore: [] as CatalogProduct[],
     reviews: [] as PublicReview[],
   };
